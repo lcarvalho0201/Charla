@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.DS_Store
+pipeline/.cache/
+pipeline/raw/
+*.pyc
+.venv/
