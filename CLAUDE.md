@@ -3,7 +3,7 @@
 Personal offline-first PWA for conversational language learning on an iPhone 15. Full spec: `SPEC.md`. Phases: `PLAN.md`. The original brief is in `language-app-prompt.md`.
 
 ## Status
-Phase: **1 (PWA shell + speech spike) built, awaiting the iPhone test**. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
+Phase: **1 done** (iPhone verified 2026-11-27). Next: self-host the base-lite model, preload/mic-session handling, then Phase 2. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
 
 ## Learner
 Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Portuguese. Beginner Italian. Near-zero French, German, Dutch. Sessions run 10–20 min. Spanish = Latin American (neutral/Mexican), with Spain forms tagged `recognize`.
@@ -11,7 +11,7 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 ## Key decisions (see SPEC §2 for reasoning)
 - Stack: Vite + TypeScript + Svelte 5, vite-plugin-pwa, Dexie (IndexedDB), ts-fsrs, Vitest. Pipeline in Python under `/pipeline`.
 - Hosting: Netlify, deployed from GitHub. `netlify.toml` must set `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: require-corp` (needed for whisper.cpp WASM threads).
-- Speech recognition: whisper.cpp WASM `base` q5_1 in a worker → `tiny` fallback → optional online Web Speech API → self-grade. Never block progress on recognition.
+- Speech recognition: **Whisper base lite on WebGPU** (transformers.js; fp16 encoder on the GPU, q8 decoder on WASM) → tiny lite → Web Speech API (online) → self-grade. Never block progress on recognition. whisper.cpp CPU was rejected (33 s per sentence on the iPhone).
 - Audio: native recordings (Tatoeba CC-BY-ish only, Common Voice CC0, Lingua Libre) → build-time Piper TTS (marked `origin: 'tts'`) → runtime speechSynthesis.
 - Storage: progress in IndexedDB, packs and model in Cache Storage. Must be used as a home-screen app (exempt from 7-day eviction). `persist()` is called but not relied on. JSON export/import is the real backup.
 - Multi-language: the user can switch to any installed language at any time. All progress (ratings, item states, FSRS, unlocks, streak, per-language prefs) is keyed by `lang` and fully independent. Only engine/theme/daily goal/global streak are shared (SPEC §1.1).
@@ -47,3 +47,4 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - 2026-11-27, Mac headless Chromium (Metal): **GPU base transcribes in 275 ms** (vs 3050 ms CPU), same accuracy. GPU tiny 653 ms. Awaiting the iPhone GPU numbers.
 - 2026-11-27, iPhone 15: GPU tiny (full) works. **GPU base (full) kills the page** while creating the session after `decoder_model_merged_q4.onnx` (124 MB: q4 leaves the embedding table in fp32). Added the "lite" variant: encoder fp16 on WebGPU plus decoder q8 (54 MB) on WASM. On the Mac, base lite = 0.44 s per sentence. Lab results now persist in localStorage across crashes.
 - 2026-11-27 lean pass: removed the whisper.cpp CPU engine (too slow on iOS, and its WASM memory never shrinks, so it inflated memory before GPU runs). The offline precache went from 3.6 MB to 0.77 MB. ORT is self-hosted. Audio is decoded straight to 16 kHz and transferred (not copied) to the worker. One worker per model.
+- 2026-11-27, **iPhone 15, 3.4 s Spanish clip:** base lite = 0.95 s transcribe, 97% (session build 5.5 s per launch). tiny lite = 2.3 s, 84%. tiny full = 0.97 s, 84%. JSPI is available on Safari 27.2, so the 17 MB runtime is used. **Base lite chosen.**

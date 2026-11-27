@@ -36,7 +36,9 @@ You can pick any installed language at any time from a language switcher on the 
 - *whisper.cpp WASM (CPU, SIMD and threads).* Predictable memory use: model size plus a few hundred MB. Models: `tiny` about 31 MB (q5_1) or `base` about 57 MB (q5_1), both multilingual. Threads need `SharedArrayBuffer`, which needs cross-origin isolation (COOP/COEP headers). Reports on iPhone Safari are mixed, so it **must be verified on your phone** before building on it.
 - Accuracy: Whisper base handles Spanish well for short, clear utterances. Tiny is noticeably worse on non-English speech. Expected speed on an A16 for a 2–6 s clip is roughly 1–3 s with base and threads. **This has to be measured** (Phase 1 spike).
 
-**Recommendation**
+**Decision (2026-11-27, measured on the iPhone 15):** whisper.cpp on the CPU was too slow (base took 33 s per sentence). The primary engine is **Whisper base "lite" on WebGPU** via transformers.js: fp16 encoder on the GPU plus an 8-bit decoder on one CPU thread, about 95 MB of model files. On the phone it transcribed a 3.4 s sentence in **0.95 s** at 97% accuracy. Building the GPU session takes about 5.5 s per app launch, so it is preloaded when a session starts. Fallbacks: Whisper tiny lite (2.3 s, less accurate) → Web Speech API (online) → self-grade. The original plan below is kept for the record.
+
+**Original recommendation (superseded)**
 1. Primary engine: **whisper.cpp WASM, `base` q5_1 multilingual**, run in a Web Worker, language forced to the pack's language, downloaded once and cached. No prompt bias toward the expected answer, so a wrong answer can't be "corrected" into a right one.
 2. If base turns out too slow or memory-starved on the device, fall back to **`tiny` q5_1**, with more lenient grading thresholds.
 3. If online and you allow it, an optional **Web Speech API** engine (better accuracy, needs a network connection).
