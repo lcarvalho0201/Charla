@@ -7,7 +7,7 @@
   import { LANGUAGES, getLanguage } from '../lib/languages'
   import { compareWords, type Comparison } from '../lib/speech/compare'
   import { listenWithWebSpeech, webSpeechAvailable } from '../lib/speech/webspeech'
-  import { gpuAvailable, terminateGpu, transcribeWithGpu, type GpuModel } from '../lib/speech/gpu'
+  import { gpuAvailable, setTrace, takeCrashTrace, terminateGpu, transcribeWithGpu, type GpuModel } from '../lib/speech/gpu'
   import { MODEL_FILES, modelCached, transcribeWithWhisper, unloadWhisper, whisperAvailable, type WhisperModel } from '../lib/speech/whisper'
 
   interface Run {
@@ -31,6 +31,7 @@
   let voices = $state<SpeechSynthesisVoice[]>([])
   let wasmLog = $state<string[]>([])
   let copied = $state(false)
+  const crash = takeCrashTrace()
 
   const recorder = new Recorder()
   const whisper = whisperAvailable()
@@ -114,6 +115,7 @@
     busy = `gpu-${model}`
     wasmLog = []
     try {
+      setTrace(`decoding audio (gpu ${model})`)
       const pcm = await decodeTo16kMono(recording.blob)
       const out = await transcribeWithGpu(pcm, model, lang.whisperLang, (m) => {
         wasmLog = [...wasmLog.slice(-30), m]
@@ -128,6 +130,7 @@
         ...runs,
       ]
     } catch (e) {
+      setTrace(null)
       runs = [{ engine: `Whisper GPU ${model}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
     } finally {
       busy = null
@@ -167,6 +170,7 @@
   async function copyReport() {
     const lines = [
       `Charla speech lab · ${new Date().toISOString()} · ${lang.name}`,
+      ...(crash ? [`PREVIOUS GPU RUN CRASHED at: ${crash.stage} (${crash.at})`] : []),
       ...Object.entries(diag).map(([k, v]) => `${k}: ${v}`),
       `Models cached: tiny=${cached.tiny} base=${cached.base}`,
       `Voices (${lang.whisperLang}): ${voices.map((v) => `${v.name} [${v.lang}]${v.localService ? '' : ' (network)'}`).join(', ') || 'none'}`,
@@ -181,6 +185,10 @@
 
 <h1>Speech lab</h1>
 <p class="muted small">A test bench for comparing speech engines on this phone. In real lessons, grading runs automatically after you speak. Record a sentence, run each engine, then tap "Copy report" and paste it to Claude.</p>
+
+{#if crash}
+  <p class="banner">The last GPU run crashed the page during: <strong>{crash.stage}</strong>. This is included in the report.</p>
+{/if}
 
 <section class="card">
   <label class="small muted" for="lang">Language</label>
