@@ -8,7 +8,7 @@ Each phase ends with a git commit (or several), green tests, and an **iPhone tes
 
 ## Phase 1 — PWA shell, plus the speech-recognition spike *(moved earlier, because the riskiest assumption should be tested first)*
 - Vite + Svelte + TS app, vite-plugin-pwa, manifest and icons, dark mode, bottom-tab navigation.
-- Dexie DB, `storage.persist()` and `estimate()` display, JSON export (share sheet) and import.
+- Dexie DB with every progress table keyed by `lang` from day one (SPEC §1.1), `storage.persist()` and `estimate()` display, JSON export (share sheet) and import.
 - `netlify.toml` with COOP/COEP headers. Deploy.
 - **Spike screen:** record 5 s → whisper.cpp WASM (tiny and base) → show transcript, load time, inference time, `crossOriginIsolated`, memory notes. Also a test of the Web Speech API online and offline, and of `speechSynthesis` voices.
 - **iPhone test:** install from Safari (Share → Add to Home Screen). Open it in airplane mode. Export a backup to Files. Run the spike in Spanish with both models and send me the timings.
@@ -35,4 +35,4 @@ Each phase ends with a git commit (or several), green tests, and an **iPhone tes
 
 ## Phase 6 — Polish, then more languages
 - Performance, onboarding, haptics, edge cases. Then Italian → French → German → Dutch, each by adding `languages/<code>.json` and running the pipeline. Language-specific pronunciation drills (French nasals and /y/, German ü/ö/ch, Dutch g/ui…).
-- **iPhone test:** switch languages. Each language keeps its own progress.
+- **iPhone test:** do an Italian session, switch to German and do one, then switch back. Italian ratings, due items and streak should be unchanged, and German should have its own. Reset German and confirm Italian is untouched.

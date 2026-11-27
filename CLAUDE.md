@@ -14,6 +14,7 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - Speech recognition: whisper.cpp WASM `base` q5_1 in a worker → `tiny` fallback → optional online Web Speech API → self-grade. Never block progress on recognition.
 - Audio: native recordings (Tatoeba CC-BY-ish only, Common Voice CC0, Lingua Libre) → build-time Piper TTS (marked `origin: 'tts'`) → runtime speechSynthesis.
 - Storage: progress in IndexedDB, packs and model in Cache Storage. Must be used as a home-screen app (exempt from 7-day eviction). `persist()` is called but not relied on. JSON export/import is the real backup.
+- Multi-language: the user can switch to any installed language at any time. All progress (ratings, item states, FSRS, unlocks, streak, per-language prefs) is keyed by `lang` and fully independent. Only engine/theme/daily goal/global streak are shared (SPEC §1.1).
 - Language-specific data lives only in `languages/<code>.json` and `public/packs/<code>/<version>/`. App code must stay language-agnostic.
 
 ## Working rules
@@ -24,4 +25,4 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - If a requirement proves impractical, state the trade-off and propose an alternative. Never drop it silently.
 
 ## Run / deploy
-_(filled in during Phase 1)_ Prereqs: `brew install node ffmpeg`.
+_(filled in during Phase 1)_ Prereqs: Node 26 and ffmpeg 9 via Homebrew (installed). Repo: https://github.com/lcarvalho0201/Charla (deployed via Netlify).

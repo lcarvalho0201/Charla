@@ -20,6 +20,9 @@ Being fluent in Portuguese matters for Spanish: the app flags **PT↔ES false fr
 
 Sessions run **10–20 minutes**, so the session planner aims for about 15 minutes by default.
 
+### 1.1 Switch freely between languages, with independent progress
+You can pick any installed language at any time from a language switcher on the Home screen (e.g. mostly Italian, with a German lesson now and then). Each language keeps **fully separate progress**: skill ratings, placement result, item states and review queue, unit unlocks, streak, and per-language settings such as playback speed. Switching never resets or mixes progress. Global things are shared: the speech engine choice, theme, daily-minutes goal, the Whisper model download, and one overall "studied any language today" streak shown next to each language's own streak. Language packs are downloaded per language, on demand, and you can remove a pack without deleting its progress. A language appears in the switcher once its pack has been built (packs ship in the order in §10, D2).
+
 ## 2. Research findings and decisions
 
 ### 2.1 Offline speech recognition (the hardest requirement)
@@ -206,15 +209,19 @@ interface Text { id: string; type: 'message'|'menu'|'sign'|'news'|'story'|'post'
 
 ### 4.4 Progress (IndexedDB via Dexie)
 ```ts
-interface Profile   { lang: string; abilities: Record<Skill, Rating>; placementDone: boolean; streak: { current: number; best: number; lastDay: string }; lastExportAt?: string }
+// Every progress table is keyed by `lang` first: languages never share rows (§1.1).
+interface Profile   { lang: string /*PK*/; abilities: Record<Skill, Rating>; placementDone: boolean; unlockedUnits: string[];
+                      streak: { current: number; best: number; lastDay: string }; packVersion?: string;
+                      prefs: { playbackRate: number; showTranslations: 'always'|'tap'|'never' }; createdAt: string; lastStudiedAt?: string }
 interface Rating    { r: number; rd: number }           // Elo rating + uncertainty (Glicko-lite)
-interface ItemState { lang: string; itemId: string; skill: Skill; rating: Rating; fsrs: FsrsCard; supportLevel: 0|1|2|3; lapses: number; lastSeen: string }
+interface ItemState { lang: string; itemId: string; /* PK [lang+itemId+skill] */ skill: Skill; rating: Rating; fsrs: FsrsCard; supportLevel: 0|1|2|3; lapses: number; lastSeen: string }
 interface Attempt   { id?: number; ts: string; lang: string; itemId: string; exercise: ExerciseType; skill: Skill;
                       outcome: number /*0–1*/; selfGraded: boolean; engine?: 'whisper-base'|'whisper-tiny'|'webspeech'|'self';
                       transcript?: string; latencyMs: number; supportUsed: number }
-interface Settings  { engine: 'auto'|'whisper'|'webspeech'|'self'; playbackRate: number; dailyMinutes: number; ... }
+interface Settings  { activeLang: string; engine: 'auto'|'whisper'|'webspeech'|'self'; theme: 'system'|'light'|'dark';
+                      dailyMinutes: number; globalStreak: { current: number; best: number; lastDay: string }; lastExportAt?: string }  // global, single row
 ```
-Export = `{ schemaVersion, exportedAt, profiles, itemStates, attempts, settings }` as a JSON file (Web Share sheet → Files/iCloud Drive). Import validates `schemaVersion`, then replaces or merges (newest `lastSeen` wins).
+Export = `{ schemaVersion, exportedAt, settings, profiles, itemStates, attempts }` as a JSON file (Web Share sheet → Files/iCloud Drive), covering all languages. Import validates `schemaVersion`, then replaces or merges per language (newest `lastSeen` wins). The Settings screen also offers "Reset progress for <language>", which touches only that language's rows.
 
 ## 5. Learning design
 
@@ -246,7 +253,7 @@ Speaking 45 · Listening 25 · Reading 25 · Writing 5. These are defaults; beca
 6. Thresholds (base model): ≥ 0.85 pass, 0.6–0.85 partial, < 0.6 fail. Tiny model: −0.1 on each threshold. **Empty or garbled transcript → "Didn't catch that"** with options: retry · self-grade · skip. Never counted as a fail without your say.
 
 ### 5.5 Progress screen
-Per-skill rough CEFR estimate (rating bands mapped to A1…C1), streak, items due today, weakest situations, items with the most lapses, minutes this week, and backup status.
+Shows the active language by default, with a selector to view any other language, plus a compact "all languages" overview (level, items due, last studied). Per-skill rough CEFR estimate (rating bands mapped to A1…C1), streak, items due today, weakest situations, items with the most lapses, minutes this week, and backup status.
 
 ## 6. Non-functional
 - One-handed: primary actions sit in the bottom 40% of the screen, tap targets ≥ 48 px, large mic button, swipe-free core flow.
