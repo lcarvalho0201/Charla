@@ -1,6 +1,6 @@
 # SPEC — Personal conversational language app ("Charla")
 
-Status: **DRAFT for approval** · 2026-11-18
+Status: **APPROVED** · 2026-11-18
 
 ## 1. Purpose and learner profile
 
@@ -11,7 +11,7 @@ Learner profile (from the interview):
 | Language | Level | What that means for the pack |
 |---|---|---|
 | Spanish, Latin American (neutral/Mexican), **es-419** | Semi-fluent. The weak spot is **understanding fast native speech** | Placement test, content spans A2–C1, heavy real-speed listening and shadowing. Spain forms (vosotros, *coger*, *vale*, distinción) tagged `recognize` |
-| Portuguese (Brazilian) | **Fluent** | Low value. Proposed: drop it, or build last as a "slang and listening" pack only (decision D1) |
+| Portuguese (Brazilian) | **Fluent** | No pack (D1). Used for cognates and false friends |
 | Italian | Reads at beginner level, knows basic pronunciation | A1 start, leaning on ES/PT cognates |
 | French | Minimal | A0 start |
 | German, Dutch | None | A0 start |
@@ -266,8 +266,8 @@ Accounts, sync, social features, phoneme-level pronunciation scoring, writing-he
 - **Phoneme-level pronunciation scoring:** a wav2vec2 phoneme CTC model via onnxruntime-web (about 90+ MB per model, unknown iOS stability). Candidate for after v1.
 - **If on-device Whisper fails the device spike completely:** use the Web Speech engine when online and self-grade offline. The app still works fully, with weaker automatic feedback offline. Another option: a tiny native wrapper app (Capacitor) to use Apple's on-device SpeechAnalyzer, which leaves "no App Store" behind (sideloading through a free developer account needs re-signing every 7 days).
 
-## 10. Open decisions for you
-- **D1:** Portuguese: drop it, or build last as a slang/listening-only pack?
-- **D2:** Order after Spanish: proposed **Italian** (fast wins via your ES/PT), then French, German, Dutch.
-- **D3:** App name ("Charla" is a placeholder).
-- **D4:** OK to create a free Mozilla Data Collective account for Common Voice downloads? (The Spanish set is about 48 GB; the pipeline downloads it once to your Mac and keeps only the selected clips.)
+## 10. Decisions (resolved 2026-11-27)
+- **D1:** Portuguese **dropped** (the learner is fluent). PT stays in `knownLanguages` for cognates and false friends.
+- **D2:** Order: Spanish → Italian → French → German → Dutch.
+- **D3:** App name: **Charla**.
+- **D4:** Mozilla Data Collective account approved for Common Voice downloads.

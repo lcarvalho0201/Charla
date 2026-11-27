@@ -1,4 +1,4 @@
-# Build plan (DRAFT for approval)
+# Build plan (approved 2026-11-27)
 
 Each phase ends with a git commit (or several), green tests, and an **iPhone test checklist**. I stop after each phase for you to test.
 
@@ -34,5 +34,5 @@ Each phase ends with a git commit (or several), green tests, and an **iPhone tes
 - **iPhone test:** take the placement test, run three sessions, and check that ratings and due counts change. Export, delete the app, reinstall, import, and confirm progress returns.
 
 ## Phase 6 — Polish, then more languages
-- Performance, onboarding, haptics, edge cases. Then Italian → French → German → Dutch (→ Portuguese if D1 says so), each by adding `languages/<code>.json` and running the pipeline. Language-specific pronunciation drills (French nasals and /y/, German ü/ö/ch, Dutch g/ui…).
+- Performance, onboarding, haptics, edge cases. Then Italian → French → German → Dutch, each by adding `languages/<code>.json` and running the pipeline. Language-specific pronunciation drills (French nasals and /y/, German ü/ö/ch, Dutch g/ui…).
 - **iPhone test:** switch languages. Each language keeps its own progress.
