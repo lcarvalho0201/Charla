@@ -1,0 +1,31 @@
+// Language registry. Each language is a config file in /languages; app code never hard-codes a language.
+
+export interface LanguageConfig {
+  code: string
+  name: string
+  region: string
+  flag: string
+  whisperLang: string
+  webSpeechLang: string
+  ttsVoiceHints: string[]
+  knownLanguages: string[]
+  recognizeVariants: string[]
+  normalization: { stripAccentsForGrading: boolean }
+  pronunciationFocus: string[]
+  sampleSentence: string
+  /** null until the content pipeline has built a pack for this language */
+  packVersion: string | null
+}
+
+const modules = import.meta.glob<LanguageConfig>('/languages/*.json', { eager: true, import: 'default' })
+
+// Course order (SPEC §10, D2)
+const ORDER = ['es-419', 'it', 'fr', 'de', 'nl']
+
+export const LANGUAGES: LanguageConfig[] = Object.values(modules).sort(
+  (a, b) => ORDER.indexOf(a.code) - ORDER.indexOf(b.code),
+)
+
+export function getLanguage(code: string): LanguageConfig | undefined {
+  return LANGUAGES.find((l) => l.code === code)
+}

@@ -3,7 +3,7 @@
 Personal offline-first PWA for conversational language learning on an iPhone 15. Full spec: `SPEC.md`. Phases: `PLAN.md`. The original brief is in `language-app-prompt.md`.
 
 ## Status
-Phase: **0 (setup)**. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
+Phase: **1 (PWA shell + speech spike) built, awaiting the iPhone test**. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
 
 ## Learner
 Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Portuguese. Beginner Italian. Near-zero French, German, Dutch. Sessions run 10–20 min. Spanish = Latin American (neutral/Mexican), with Spain forms tagged `recognize`.
@@ -24,5 +24,22 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - After each phase, write exact iPhone test steps.
 - If a requirement proves impractical, state the trade-off and propose an alternative. Never drop it silently.
 
+## Layout
+- `src/lib/db.ts`: Dexie schema, per-language profiles (`switchLanguage`, `resetLanguage`)
+- `src/lib/backup.ts`: JSON export (share sheet) and import (merge/replace)
+- `src/lib/speech/`: `whisper.ts` (Transcribe.js / whisper.cpp WASM), `webspeech.ts`, `compare.ts` (word alignment)
+- `src/lib/audio/recorder.ts`: MediaRecorder wrapper (iOS gives audio/mp4)
+- `src/screens/`: Home (language switcher), Progress, SpeechLab (Phase 1 spike), Settings
+- `languages/*.json`: one config per language. `packVersion: null` until a pack is built
+- `scripts/prepare-assets.mjs`: copies the whisper.cpp WASM into `public/vendor/` and (with `--models`) downloads the ggml q5_1 models into `public/models/`. Both are gitignored
+- `tests/`: Vitest (fake-indexeddb)
+
 ## Run / deploy
-_(filled in during Phase 1)_ Prereqs: Node 26 and ffmpeg 9 via Homebrew (installed). Repo: https://github.com/lcarvalho0201/Charla (deployed via Netlify).
+- Prereqs: Node 26 and ffmpeg 9 via Homebrew. Repo: https://github.com/lcarvalho0201/Charla
+- `npm install`, then `npm run models` once (about 90 MB), then `npm run dev`. That serves on the LAN with COOP/COEP headers, but the mic and service worker need HTTPS on the phone, so test on the phone via Netlify.
+- `npm test` · `npm run check` · `npm run build`
+- Deploy: push to `main` and Netlify builds with `npm run build:deploy` (downloads the models from Hugging Face at build time). Headers are in `netlify.toml`.
+- Gotcha: the whisper.cpp WASM must be imported by a runtime URL (see `whisper.ts`), not bundled. It spawns pthread workers from its own URL.
+
+## Findings log
+- 2026-11-27, Mac headless Chromium, 5.6 s synthetic es-MX clip: base q5_1 transcribes in about 3.0 s ("más de espacio" for "más despacio"). tiny takes about 2.3 s and is noticeably worse. The grader should re-join split words (Phase 4).

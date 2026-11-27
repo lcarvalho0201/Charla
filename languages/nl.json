@@ -1,0 +1,29 @@
+{
+  "code": "nl",
+  "name": "Dutch",
+  "region": "Netherlands",
+  "flag": "🇳🇱",
+  "whisperLang": "nl",
+  "webSpeechLang": "nl-NL",
+  "ttsVoiceHints": [
+    "nl-NL",
+    "nl"
+  ],
+  "knownLanguages": [
+    "en",
+    "de"
+  ],
+  "recognizeVariants": [
+    "nl-BE"
+  ],
+  "normalization": {
+    "stripAccentsForGrading": true
+  },
+  "pronunciationFocus": [
+    "guttural-g",
+    "ui-eu-ij",
+    "schwa-reduction"
+  ],
+  "sampleSentence": "Sorry, kunt u dat langzamer herhalen?",
+  "packVersion": null
+}

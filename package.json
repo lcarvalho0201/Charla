@@ -1,0 +1,33 @@
+{
+  "name": "charla",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "prepare-assets": "node scripts/prepare-assets.mjs",
+    "models": "node scripts/prepare-assets.mjs --models",
+    "dev": "npm run prepare-assets && vite --host",
+    "build": "npm run prepare-assets && vite build",
+    "build:deploy": "node scripts/prepare-assets.mjs --models && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^26.6.6",
+    "fake-indexeddb": "^6.2.8",
+    "svelte": "^5.59.1",
+    "svelte-check": "^4.7.8",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.0",
+    "vite-plugin-pwa": "^2.0.0",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@transcribe/shout": "^1.0.7",
+    "@transcribe/transcriber": "^3.0.1",
+    "dexie": "^4.4.7"
+  }
+}

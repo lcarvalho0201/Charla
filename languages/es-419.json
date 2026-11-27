@@ -1,0 +1,32 @@
+{
+  "code": "es-419",
+  "name": "Spanish",
+  "region": "Latin America",
+  "flag": "🇲🇽",
+  "whisperLang": "es",
+  "webSpeechLang": "es-MX",
+  "ttsVoiceHints": [
+    "es-MX",
+    "es-US",
+    "es"
+  ],
+  "knownLanguages": [
+    "en",
+    "pt-BR"
+  ],
+  "recognizeVariants": [
+    "es-ES"
+  ],
+  "normalization": {
+    "stripAccentsForGrading": true
+  },
+  "pronunciationFocus": [
+    "r-tap-trill",
+    "pure-vowels",
+    "b-v-lenition",
+    "d-softening",
+    "linking"
+  ],
+  "sampleSentence": "¿Me lo puedes repetir más despacio, por favor?",
+  "packVersion": null
+}

@@ -1,0 +1,30 @@
+{
+  "code": "de",
+  "name": "German",
+  "region": "Germany",
+  "flag": "🇩🇪",
+  "whisperLang": "de",
+  "webSpeechLang": "de-DE",
+  "ttsVoiceHints": [
+    "de-DE",
+    "de"
+  ],
+  "knownLanguages": [
+    "en"
+  ],
+  "recognizeVariants": [
+    "de-AT",
+    "de-CH"
+  ],
+  "normalization": {
+    "stripAccentsForGrading": true
+  },
+  "pronunciationFocus": [
+    "umlauts-u-o",
+    "ich-ach-laut",
+    "final-devoicing",
+    "uvular-r"
+  ],
+  "sampleSentence": "Entschuldigung, können Sie das bitte langsamer wiederholen?",
+  "packVersion": null
+}

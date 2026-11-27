@@ -1,0 +1,29 @@
+{
+  "code": "it",
+  "name": "Italian",
+  "region": "Italy",
+  "flag": "🇮🇹",
+  "whisperLang": "it",
+  "webSpeechLang": "it-IT",
+  "ttsVoiceHints": [
+    "it-IT",
+    "it"
+  ],
+  "knownLanguages": [
+    "en",
+    "pt-BR",
+    "es"
+  ],
+  "recognizeVariants": [],
+  "normalization": {
+    "stripAccentsForGrading": true
+  },
+  "pronunciationFocus": [
+    "double-consonants",
+    "open-closed-e-o",
+    "gli-gn",
+    "r-tap-trill"
+  ],
+  "sampleSentence": "Scusi, mi può ripetere più lentamente?",
+  "packVersion": null
+}

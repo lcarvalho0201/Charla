@@ -1,7 +1,31 @@
-node_modules/
-dist/
+
+!.vscode/extensions.json
 .DS_Store
+.idea
+.venv/
+.vscode/*
+*.local
+*.log
+*.njsproj
+*.ntvs*
+*.pyc
+*.sln
+*.suo
+*.sw?
+# Editor directories and files
+# Logs
+dist
+dist-ssr
+dist/
+lerna-debug.log*
+logs
+node_modules
+node_modules/
+npm-debug.log*
 pipeline/.cache/
 pipeline/raw/
-*.pyc
-.venv/
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+public/models/
+public/vendor/

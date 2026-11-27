@@ -1,0 +1,31 @@
+{
+  "code": "fr",
+  "name": "French",
+  "region": "France",
+  "flag": "🇫🇷",
+  "whisperLang": "fr",
+  "webSpeechLang": "fr-FR",
+  "ttsVoiceHints": [
+    "fr-FR",
+    "fr"
+  ],
+  "knownLanguages": [
+    "en",
+    "pt-BR",
+    "es"
+  ],
+  "recognizeVariants": [
+    "fr-CA"
+  ],
+  "normalization": {
+    "stripAccentsForGrading": true
+  },
+  "pronunciationFocus": [
+    "nasal-vowels",
+    "front-rounded-u",
+    "uvular-r",
+    "liaison-elision"
+  ],
+  "sampleSentence": "Pardon, vous pouvez répéter plus lentement ?",
+  "packVersion": null
+}
