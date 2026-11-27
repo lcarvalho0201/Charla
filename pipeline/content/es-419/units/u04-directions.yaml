@@ -1,0 +1,65 @@
+id: u04-directions
+title: Directions and getting around
+situation: Lost near a metro station, asking a passer-by
+cefr: A2
+functions: [ask for directions, understand directions, take public transport, check you understood]
+keywords: [calle, derecha, izquierda, derecho, cuadra, esquina, metro, cerca, lejos, llegar, estación, camión]
+chunks:
+  - {text: "Disculpe, ¿sabe dónde está…?", en: ["Excuse me, do you know where … is?"]}
+  - {text: "¿Está lejos de aquí?", en: ["Is it far from here?"]}
+  - {text: "Siga derecho.", en: ["Go straight ahead."]}
+  - {text: "Dé vuelta a la derecha.", en: ["Turn right."]}
+  - {text: "A dos cuadras.", en: ["Two blocks away."]}
+  - {text: "En la esquina.", en: ["On the corner."]}
+  - {text: "¿Qué camión me deja en…?", en: ["Which bus takes me to…?"], note: "Mexico: «camión» = city bus."}
+  - {text: "¿Dónde me bajo?", en: ["Where do I get off?"]}
+  - {text: "¿Entonces es todo derecho y luego a la izquierda?", en: ["So it's straight ahead and then left?"]}
+  - {text: "No soy de aquí.", en: ["I'm not from here."]}
+dialogue:
+  title: Looking for the museum
+  setting: You come out of the metro and can't find the Museo Frida Kahlo.
+  roles: {npc: Señora, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¿Le ayudo, joven? Se ve perdido.", en: "Can I help you? You look lost."}
+      responses:
+        - intent: Ask where the museum is
+          accepted: ["Sí, gracias. ¿Sabe dónde está el Museo Frida Kahlo?", "¿Me podría decir cómo llego al museo de Frida?", "Busco el Museo Frida Kahlo."]
+          keywords: [[museo, frida]]
+          next: n2
+    n2:
+      npc: {text: "Ah, sí. Mire, siga derecho por esta calle, y en la segunda cuadra da vuelta a la izquierda. Es la casa azul, no tiene pierde.", en: "Oh yes. Look, go straight down this street, and at the second block turn left. It's the blue house, you can't miss it."}
+      responses:
+        - intent: Check you understood
+          accepted: ["Entonces, derecho y en la segunda a la izquierda, ¿verdad?", "¿Todo derecho y luego a la izquierda?", "A ver, ¿dos cuadras y a la izquierda?"]
+          keywords: [[derecho, cuadra, segunda], [izquierda]]
+          next: n3
+        - intent: Ask her to repeat more slowly
+          accepted: ["Perdón, ¿me lo puede repetir más despacio?", "¿Mande? ¿Me lo repite, por favor?", "Disculpe, no entendí. ¿Puede repetir?"]
+          keywords: [[repetir, repite, despacio, entendí]]
+          next: n2b
+    n2b:
+      npc: {text: "Claro. Derecho. Dos cuadras. Luego, a la izquierda. Casa azul.", en: "Sure. Straight. Two blocks. Then, left. Blue house."}
+      responses:
+        - intent: Confirm
+          accepted: ["Ya, derecho, dos cuadras, izquierda. Gracias.", "Perfecto, ya entendí.", "Ok, a la izquierda. Muchas gracias."]
+          keywords: [[izquierda, entendí, gracias]]
+          next: n3
+    n3:
+      npc: {text: "Eso. Son como cinco minutos caminando. ¡Que le vaya bien!", en: "That's it. It's about five minutes on foot. Take care!"}
+      responses:
+        - intent: Thank her
+          accepted: ["¡Muchas gracias, muy amable!", "Gracias, igualmente.", "Mil gracias, señora."]
+          keywords: [[gracias, amable]]
+          next: null
+texts:
+  - id: t-u04-sign
+    type: sign
+    title: Metro notice
+    cefr: A2
+    body: |
+      ⚠️ AVISO: Por obras, la estación Coyoacán permanecerá cerrada del 3 al 17 de marzo. Use la estación Viveros o el servicio de autobuses gratuito.
+    questions:
+      - {q: "Why is the station closed?", options: ["A strike", "Construction work", "A holiday"], answer: 1}
+      - {q: "What alternative is offered?", options: ["A free bus service", "Taxis at half price", "Nothing"], answer: 0}

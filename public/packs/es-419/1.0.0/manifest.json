@@ -1,0 +1,88 @@
+{
+ "schemaVersion": 1,
+ "lang": "es-419",
+ "version": "1.0.0",
+ "builtAt": "2026-11-27T23:27:27+00:00",
+ "counts": {
+  "word": 2995,
+  "chunk": 500,
+  "filler": 56,
+  "reduction": 13,
+  "sentence": 3000,
+  "units": 10,
+  "dialogues": 10,
+  "texts": 10,
+  "dict": 14531
+ },
+ "files": {
+  "items.json": {
+   "bytes": 2932628,
+   "sha256": "0866fa9265dc5b4985b530248b7982f006f2fd300ed45b6740f7011534d57c9f"
+  },
+  "units.json": {
+   "bytes": 11614,
+   "sha256": "d65ebba2480d0da703a3f540411e1c3498118fda82df0b2cad0add0797118094"
+  },
+  "dialogues.json": {
+   "bytes": 25765,
+   "sha256": "91cdd0ccdc9fe7c373afd45c58ef104f2e31a565afd99e26daae03a15aa4838f"
+  },
+  "texts.json": {
+   "bytes": 7109,
+   "sha256": "075727d524b43944424ecc453838a34541e06d546661301e664cc2943b9cd6b2"
+  },
+  "dict.json": {
+   "bytes": 1684995,
+   "sha256": "ea5d9ba839e00d56f89b65ff408c76e58ea4d9bfdab12957bb07dc2bd817c812"
+  }
+ },
+ "audioBytes": 49613730,
+ "audioFiles": 6611,
+ "sources": [
+  {
+   "id": "tatoeba",
+   "name": "Tatoeba sentences",
+   "license": "CC BY 2.0 FR",
+   "url": "https://tatoeba.org"
+  },
+  {
+   "id": "tatoeba-audio",
+   "name": "Tatoeba audio (marcelostockle, arh)",
+   "license": "CC BY-NC 4.0 / CC BY-NC-ND 3.0",
+   "url": "https://tatoeba.org",
+   "note": "Speaker credited on every clip"
+  },
+  {
+   "id": "wiktionary",
+   "name": "Wiktionary via kaikki.org",
+   "license": "CC BY-SA 4.0",
+   "url": "https://kaikki.org"
+  },
+  {
+   "id": "frequencywords",
+   "name": "hermitdave/FrequencyWords (OpenSubtitles 2018)",
+   "license": "CC BY-SA 4.0",
+   "url": "https://github.com/hermitdave/FrequencyWords"
+  },
+  {
+   "id": "opensubtitles",
+   "name": "OpenSubtitles v2024 via OPUS (phrase frequency only)",
+   "license": "Research/personal use; cite Lison & Tiedemann 2016",
+   "url": "https://opus.nlpl.eu/OpenSubtitles",
+   "note": "Only phrase counts are used; no subtitle text ships. www.opensubtitles.org"
+  },
+  {
+   "id": "piper",
+   "name": "Piper TTS voices es_MX-claude-high (Apache-2.0), es_MX-ald-medium (Unlicense)",
+   "license": "Apache-2.0 / Unlicense",
+   "url": "https://github.com/rhasspy/piper"
+  },
+  {
+   "id": "charla",
+   "name": "Charla original content: dialogues, texts, conversational glue",
+   "license": "CC0-1.0",
+   "url": "https://github.com/lcarvalho0201/Charla",
+   "note": "Marked adapted"
+  }
+ ]
+}

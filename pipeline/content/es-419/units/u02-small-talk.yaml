@@ -1,0 +1,71 @@
+id: u02-small-talk
+title: Small talk
+situation: Chatting with a coworker in the break room
+cefr: A2
+functions: [talk about the weather, talk about the weekend, ask follow-up questions, react]
+keywords: [fin, semana, calor, frío, llover, clima, trabajo, cansado, hacer, salir]
+chunks:
+  - {text: "¿Qué hiciste el fin de semana?", en: ["What did you do on the weekend?"]}
+  - {text: "Nada del otro mundo.", en: ["Nothing special."]}
+  - {text: "¡Qué calor hace!", en: ["It's so hot!"]}
+  - {text: "Parece que va a llover.", en: ["Looks like it's going to rain."]}
+  - {text: "¿Cómo te fue?", en: ["How did it go?"]}
+  - {text: "Ahí la llevo.", en: ["Getting by.", "Hanging in there."], register: informal, note: "Mexico."}
+  - {text: "Estoy muerto.", en: ["I'm exhausted."], register: informal}
+  - {text: "¿Ya mero es viernes?", en: ["Is it almost Friday yet?"], register: informal, note: "Mexico: «ya mero» = almost."}
+  - {text: "¿Y qué tal tu familia?", en: ["And how's your family?"]}
+dialogue:
+  title: Monday morning
+  setting: Sofía is making coffee in the office kitchen.
+  roles: {npc: Sofía, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¡Buenos días! ¿Qué tal tu fin?", en: "Good morning! How was your weekend?"}
+      responses:
+        - intent: Say it was relaxed
+          accepted: ["Bien, tranquilo. Nada del otro mundo.", "Muy tranquilo, la verdad.", "Bien, descansé mucho."]
+          keywords: [[bien, tranquilo, descansé, nada]]
+          next: n2
+        - intent: Say you went out
+          accepted: ["¡Muy bien! Salí con unos amigos.", "Bien, fui a una fiesta.", "Bien, salí a cenar."]
+          keywords: [[salí, fui, fiesta, amigos, cenar]]
+          next: n3
+    n2:
+      npc: {text: "Qué envidia. Yo tuve una boda y estoy muerta.", en: "I'm jealous. I had a wedding and I'm exhausted."}
+      responses:
+        - intent: React and ask how the wedding was
+          accepted: ["¡No manches! ¿Y qué tal la boda?", "¿En serio? ¿Cómo te fue?", "¡Qué padre! ¿Estuvo bonita?"]
+          keywords: [[boda, fue, estuvo, qué tal]]
+          next: n4
+    n3:
+      npc: {text: "¡Qué padre! ¿A dónde fueron?", en: "Cool! Where did you go?"}
+      responses:
+        - intent: Say where you went
+          accepted: ["Fuimos a un bar en el centro.", "A un restaurante cerca de mi casa.", "Fuimos a casa de un amigo."]
+          keywords: [[fuimos, bar, restaurante, casa, centro]]
+          next: n4
+    n4:
+      npc: {text: "Oye, ¡qué calor hace hoy! ¿No?", en: "Hey, it's so hot today, right?"}
+      responses:
+        - intent: Agree about the weather
+          accepted: ["Sí, ¡está horrible!", "Sí, hace muchísimo calor.", "Sí, y parece que en la tarde va a llover."]
+          keywords: [[sí, calor, llover, horrible]]
+          next: n5
+    n5:
+      npc: {text: "Bueno, me voy a mi junta. ¡Ánimo, que ya mero es viernes!", en: "Well, I'm off to my meeting. Hang in there, it's almost Friday!"}
+      responses:
+        - intent: Say bye
+          accepted: ["¡Jaja, sí! Nos vemos.", "Ánimo. Luego platicamos.", "Sale, nos vemos al rato."]
+          keywords: [[nos vemos, luego, rato, sale, adiós]]
+          next: null
+texts:
+  - id: t-u02-weather
+    type: post
+    title: Weather update
+    cefr: A2
+    body: |
+      ☀️ Hoy en la CDMX: máxima de 29 °C. Por la tarde, 60 % de probabilidad de lluvia. ¡No olvides tu paraguas! ☔
+    questions:
+      - {q: "What should you bring today?", options: ["Sunglasses", "An umbrella", "A jacket"], answer: 1}
+      - {q: "When might it rain?", options: ["In the morning", "In the afternoon", "At night"], answer: 1}

@@ -1,0 +1,58 @@
+id: u10-steering
+title: Steering a conversation
+situation: Keeping a conversation going, changing topic, and leaving politely
+cefr: B2
+functions: [keep the conversation going, change the subject, interrupt politely, end a conversation]
+keywords: [hablar, tema, cierto, ir, tener, quedar, platicar, seguir, contar, interrumpir]
+chunks:
+  - {text: "¿Y luego?", en: ["And then?"]}
+  - {text: "Cuéntame más.", en: ["Tell me more."]}
+  - {text: "Por cierto, …", en: ["By the way, …"]}
+  - {text: "Hablando de eso, …", en: ["Speaking of which, …"]}
+  - {text: "Perdón que te interrumpa, pero…", en: ["Sorry to interrupt, but…"]}
+  - {text: "Bueno, te dejo.", en: ["Well, I'll let you go."], note: "The standard Mexican way to start ending a chat."}
+  - {text: "Ya me tengo que ir.", en: ["I have to go now."]}
+  - {text: "Me dio mucho gusto platicar contigo.", en: ["It was really nice talking with you."]}
+  - {text: "Luego seguimos platicando.", en: ["Let's keep talking another time."]}
+  - {text: "Saludos a tu familia.", en: ["Say hi to your family."]}
+dialogue:
+  title: Leaving the party
+  setting: Your friend's aunt has been talking for a while; you need to go.
+  roles: {npc: Tía Rosa, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "…y entonces mi hijo se fue a vivir a Monterrey, y allá conoció a su esposa, que es de Saltillo, fíjate.", en: "…and then my son moved to Monterrey, and there he met his wife, who's from Saltillo, imagine."}
+      responses:
+        - intent: Keep the conversation going
+          accepted: ["¿En serio? ¿Y les gusta vivir allá?", "¡Qué bonito! ¿Y luego?", "¿Y cómo se conocieron?"]
+          keywords: [[serio, luego, cómo, gusta]]
+          next: n2
+        - intent: Change the subject
+          accepted: ["Por cierto, ¿usted es de aquí de la ciudad?", "Hablando de Monterrey, ¿ha ido a Saltillo?", "Oiga, cambiando de tema, ¿usted cocinó el pozole?"]
+          keywords: [[cierto, hablando, cambiando, oiga]]
+          next: n2
+    n2:
+      npc: {text: "Ay, pues es una historia larguísima. Mira, te cuento: todo empezó en una boda…", en: "Oh, well it's a very long story. Look, I'll tell you: it all started at a wedding…"}
+      responses:
+        - intent: Politely say you have to leave
+          accepted: ["Ay, perdón que la interrumpa, pero ya me tengo que ir.", "Me encantaría escucharla, pero ya me voy. Se me hace tarde.", "Bueno, la dejo, que ya se me hizo tarde."]
+          keywords: [[interrumpa, tengo que ir, me voy, dejo, tarde]]
+          next: n3
+    n3:
+      npc: {text: "¡Ay, sí, ya es tardísimo! Bueno, me dio mucho gusto, mijo.", en: "Oh yes, it's very late! Well, it was a pleasure, dear."}
+      responses:
+        - intent: Say goodbye warmly
+          accepted: ["Igualmente, me dio mucho gusto platicar con usted.", "El gusto es mío. Luego seguimos platicando.", "Igualmente. ¡Saludos a su hijo!"]
+          keywords: [[igualmente, gusto, saludos, platicando]]
+          next: null
+texts:
+  - id: t-u10-email
+    type: message
+    title: Message after the party
+    cefr: B2
+    body: |
+      ¡Hola! Oye, nomás para darte las gracias por la invitación de ayer. La pasé súper bien, y tu tía Rosa es un amor (aunque casi no me deja ir, jaja). A ver cuándo organizamos algo en mi depa. ¡Saludos!
+    questions:
+      - {q: "Why is the person writing?", options: ["To complain", "To say thanks for the party", "To cancel plans"], answer: 1}
+      - {q: "What do they propose?", options: ["Meeting the aunt again", "Organizing something at their apartment", "Going to Monterrey"], answer: 1}

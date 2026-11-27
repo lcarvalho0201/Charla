@@ -3,7 +3,7 @@
 Personal offline-first PWA for conversational language learning on an iPhone 15. Full spec: `SPEC.md`. Phases: `PLAN.md`. The original brief is in `language-app-prompt.md`.
 
 ## Status
-Phase: **2 (content pipeline) in progress**. Phase 1 plus the speech groundwork are done. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
+Phase: **2 done, awaiting the iPhone test** (Spanish pack 1.0.0 built). Next: Phase 3 (lesson engine: listening and reading). Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
 
 ## Learner
 Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Portuguese. Beginner Italian. Near-zero French, German, Dutch. Sessions run 10–20 min. Spanish = Latin American (neutral/Mexican), with Spain forms tagged `recognize`.
@@ -31,10 +31,23 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - `src/lib/speech/`: `engine.svelte.ts` (warmUp/transcribe/release, crash → tiny fallback) + `gpu.worker.ts` (transformers.js, models from `/models/`, ORT from `/ort/`), `webspeech.ts`, `compare.ts` (word alignment)
 - `src/lib/audio/mic.ts`: `MicSession` (one mic grant per speaking session, auto-stop on silence) + `decodeTo16kMono`
 - `src/lib/cleanup.ts`: one-time deletion of Phase 1 experiment caches
+- `src/lib/pack.ts`: pack types (mirror the schema), `installPack` (straight into the `packs` cache via cache.addAll), `loadPack`, one shared audio player
+- `src/screens/Library.svelte`: browse an installed pack (Phase 2 check view)
 - `src/screens/`: Home (language switcher), Progress, SpeechLab (Phase 1 spike), Settings
 - `languages/*.json`: one config per language. `packVersion: null` until a pack is built
 - `scripts/prepare-assets.mjs`: copies ORT JSPI and asyncify builds into `public/ort/`, and downloads the pinned Whisper lite files (base, plus tiny as fallback) into `public/models/`. Both are gitignored and run on every build
 - `tests/`: Vitest (fake-indexeddb)
+
+## Content pipeline (`/pipeline`, Python 3.14 venv)
+- Setup: `cd pipeline && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`
+- `.venv/bin/python -m charla fetch es-419` downloads sources into `pipeline/raw/` (streams/trims the 3 GB subtitle corpus and the 1.1 GB dictionary).
+- `.venv/bin/python -m charla build es-419` writes `public/packs/es-419/<version>/` and sets `packVersion` in `languages/es-419.json`. Intermediate results and the encoded audio cache live in `pipeline/work/` (rebuilds reuse them).
+- `.venv/bin/python -m charla validate es-419` and `.venv/bin/python -m pytest` run the JSON Schema (`schemas/pack.schema.json`) and cross-file checks.
+- Per-language settings: `pipeline/langs/<code>.yaml` (sources, targets, Spain markers, allowed audio speakers/licences, Piper voices). Hand-written content: `pipeline/content/<code>/` (`glue.yaml`, `reductions.yaml`, `falsefriends.yaml`, `units/*.yaml`).
+- **New language = add `languages/<code>.json` + `pipeline/langs/<code>.yaml` + `pipeline/content/<code>/`, then fetch + build.** No app code changes.
+- Audio rules: native clips are transcoded only (one source is CC BY-NC-ND); TTS is marked `origin: "tts"`. AAC 32 kbps mono 24 kHz.
+- Packs are committed to git (static files Netlify serves); raw data and caches are not.
+- macOS python.org builds lack root certs, so the fetcher uses `certifi`.
 
 ## Run / deploy
 - Prereqs: Node 26 and ffmpeg 9 via Homebrew. Repo: https://github.com/lcarvalho0201/Charla
@@ -50,3 +63,5 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - 2026-11-27 lean pass: removed the whisper.cpp CPU engine (too slow on iOS, and its WASM memory never shrinks, so it inflated memory before GPU runs). The offline precache went from 3.6 MB to 0.77 MB. ORT is self-hosted. Audio is decoded straight to 16 kHz and transferred (not copied) to the worker. One worker per model.
 - 2026-11-27, **iPhone 15, 3.4 s Spanish clip:** base lite = 0.95 s transcribe, 97% (session build 5.5 s per launch). tiny lite = 2.3 s, 84%. tiny full = 0.97 s, 84%. JSPI is available on Safari 27.2, so the 17 MB runtime is used. **Base lite chosen.**
 - **Speaking-screen contract:** call `warmUp()` when a speaking screen or session opens (the GPU build runs in the background), `mic.record()` auto-stops on silence, `transcribe()` waits for the warm-up if needed and returns null if the engine is unavailable (→ self-grade), and `release()` plus `mic.close()` run on leave. Verified offline in headless Chromium: about 0.5 s from end of speech to grade.
+- 2026-11-27 Spanish pack 1.0.0: 6,564 items (3,000 sentences, 2,892 native: 2,592 LatAm by marcelostockle + 300 Spain by arh; 2,995 words; 500 phrases; 56 glue; 13 reductions), 10 units / dialogues / texts. 4.7 MB JSON + 49.6 MB audio. Build about 4 min with a warm cache. Headless: install about 26 s locally; offline browse plus native playback OK.
+- Tatoeba gotchas: permissively licensed Spanish audio is almost all non-native; native audio is NC / NC-ND (OK for a personal non-commercial app, credited). `tatoeba.org/audio/download/<id>` takes about 13 s per request; `audio.tatoeba.org/sentences/<lang>/<sentenceId>.mp3` is fast but keyed by sentence (used only when the sentence has one recording).

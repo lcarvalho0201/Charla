@@ -1,0 +1,78 @@
+id: u05-plans
+title: Making plans
+situation: Making weekend plans with a friend over voice messages
+cefr: B1
+functions: [suggest a plan, accept or decline politely, agree on time and place, change plans]
+keywords: [quedar, plan, sábado, domingo, hora, poder, ir, ver, invitar, mañana, tarde, noche]
+chunks:
+  - {text: "¿Qué vas a hacer el sábado?", en: ["What are you doing on Saturday?"]}
+  - {text: "¿Te late ir al cine?", en: ["Do you feel like going to the movies?"], register: informal, note: "Mexico: «¿te late?» = do you like the idea?"}
+  - {text: "¿Qué tal si…?", en: ["How about if…?"]}
+  - {text: "¡Va! ¿A qué hora?", en: ["Sure! What time?"]}
+  - {text: "¿Dónde nos vemos?", en: ["Where should we meet?"]}
+  - {text: "Ese día no puedo, ¿qué tal el domingo?", en: ["I can't that day, how about Sunday?"]}
+  - {text: "Me encantaría, pero…", en: ["I'd love to, but…"]}
+  - {text: "Ahí te aviso.", en: ["I'll let you know."], note: "Can be a soft 'probably not'."}
+  - {text: "¿Seguimos en pie?", en: ["Are we still on?"]}
+  - {text: "Se me complicó.", en: ["Something came up."]}
+  - {text: "Lo dejamos para otro día.", en: ["Let's leave it for another day."]}
+grammar:
+  - id: ir-a
+    title: "Plans with «ir a + infinitive»"
+    explanation: "For future plans, speakers use «voy a ver», «vamos a comer» far more than the future tense («veré»). The future tense often expresses guessing: «¿Dónde estará?» = 'I wonder where he is'."
+dialogue:
+  title: Saturday plans
+  setting: Your friend Memo calls you on Thursday.
+  roles: {npc: Memo, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¿Qué onda? Oye, ¿qué vas a hacer el sábado? ¿Te late ir a un concierto?", en: "What's up? Hey, what are you doing Saturday? Want to go to a concert?"}
+      responses:
+        - intent: Accept enthusiastically
+          accepted: ["¡Va! ¿De quién es?", "¡Me late! ¿A qué hora es?", "¡Claro! ¿Dónde es?"]
+          keywords: [[va, late, claro, sí, encantaría]]
+          next: n2
+        - intent: Decline Saturday and suggest Sunday
+          accepted: ["El sábado no puedo, ¿qué tal el domingo?", "Me encantaría, pero el sábado trabajo.", "Ese día se me complica, ¿no hay otro?"]
+          keywords: [[no puedo, complica, pero, trabajo], [domingo, otro]]
+          next: n3
+    n2:
+      npc: {text: "Es un grupo de cumbia en el Parque Lincoln, empieza a las ocho. ¿Nos vemos en el metro Polanco a las siete y media?", en: "It's a cumbia band in Lincoln Park, it starts at eight. Shall we meet at Polanco metro at seven-thirty?"}
+      responses:
+        - intent: Agree on the time and place
+          accepted: ["Sale, a las siete y media en el metro.", "Perfecto, ahí nos vemos.", "Va, siete y media en Polanco."]
+          keywords: [[sale, perfecto, va, ok], [siete, metro, nos vemos]]
+          next: n4
+        - intent: Suggest a different time
+          accepted: ["¿Mejor a las siete? Así cenamos antes.", "¿Podemos vernos un poco antes?", "¿Qué tal a las siete?"]
+          keywords: [[mejor, antes, siete]]
+          next: n4
+    n3:
+      npc: {text: "Ah, el domingo ya no hay concierto… pero podemos ir a desayunar. ¿Te late?", en: "Ah, on Sunday there's no concert… but we could go for breakfast. Sound good?"}
+      responses:
+        - intent: Accept breakfast
+          accepted: ["¡Va! ¿A qué hora?", "Sí, me late. ¿Dónde?", "Perfecto, ¿a las diez?"]
+          keywords: [[va, late, sí, perfecto]]
+          next: n4
+    n4:
+      npc: {text: "Sale. Ahí te mando la ubicación por WhatsApp.", en: "Okay. I'll send you the location on WhatsApp."}
+      responses:
+        - intent: Close the call
+          accepted: ["Va, gracias. Ahí nos vemos.", "Sale, nos vemos.", "Perfecto, ahí me avisas."]
+          keywords: [[va, sale, perfecto, gracias, nos vemos]]
+          next: null
+texts:
+  - id: t-u05-messages
+    type: chat
+    title: Plans change
+    cefr: B1
+    body: |
+      Memo: ¿Seguimos en pie para hoy?
+      Tú: ¡Sí! ¿Siempre a las 7:30?
+      Memo: Oye, se me complicó en el trabajo 😩 ¿Lo movemos a las 8:15 y nos vemos directo en el parque?
+      Tú: Va, no pasa nada. Ahí te veo.
+      Memo: Gracias, eres un sol ☀️
+    questions:
+      - {q: "Why does Memo change the plan?", options: ["He's sick", "Something came up at work", "The concert was cancelled"], answer: 1}
+      - {q: "Where will they meet now?", options: ["At the metro", "Directly at the park", "At Memo's house"], answer: 1}

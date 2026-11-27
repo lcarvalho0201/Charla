@@ -1,0 +1,45 @@
+# Pipeline settings for Spanish (Latin America). App-facing settings live in languages/es-419.json.
+tatoeba: spa
+opus: es
+kaikki: Spanish
+frequency: es            # hermitdave/FrequencyWords 2018 code
+subtitle_lines: 6000000  # streamed from the start of OPUS OpenSubtitles v2024 mono
+piper_voices:            # [voice, license]; dialogue roles alternate between them
+  - [es_MX-claude-high, Apache-2.0]
+  - [es_MX-ald-medium, Unlicense]
+targets:
+  words: 3000
+  sentences: 3000
+  chunks: 400
+  spain_sentences: 300   # Spain-accent native clips (arh) for "recognize Spain Spanish"
+# Spain-only forms: kept, but tagged variant=recognize (learner produces LatAm forms).
+spain_markers:
+  - \bvosotr[oa]s\b
+  - \bos\b
+  - \b\w+(áis|éis)\b
+  - \b(sois|estáis|tenéis|vais|hacéis|habéis|queréis|podéis|sabéis)\b
+  - \bvale\b
+  - \bcoger\b
+  - \bordenador\b
+  - \bmóvil\b
+  - \bconducir\b
+  - \bzumo\b
+  - \bvaso de agua\b
+version: 1.0.0
+# Tatoeba native speakers whose audio we use (license must match exactly). Non-commercial licenses
+# are acceptable: Charla is a personal, non-commercial app; each clip credits its speaker.
+audio_speakers:
+  marcelostockle: {license: CC BY-NC 4.0, accent: es-419}
+  arh: {license: CC BY-NC-ND 3.0, accent: es-ES}   # ND: transcoded only, never edited
+sources:
+  - {id: tatoeba, name: Tatoeba sentences, license: CC BY 2.0 FR, url: https://tatoeba.org}
+  - {id: tatoeba-audio, name: "Tatoeba audio (marcelostockle, arh)", license: "CC BY-NC 4.0 / CC BY-NC-ND 3.0", url: https://tatoeba.org, note: Speaker credited on every clip}
+  - {id: wiktionary, name: Wiktionary via kaikki.org, license: CC BY-SA 4.0, url: https://kaikki.org}
+  - {id: frequencywords, name: hermitdave/FrequencyWords (OpenSubtitles 2018), license: CC BY-SA 4.0, url: https://github.com/hermitdave/FrequencyWords}
+  - {id: opensubtitles, name: OpenSubtitles v2024 via OPUS (phrase frequency only), license: "Research/personal use; cite Lison & Tiedemann 2016", url: https://opus.nlpl.eu/OpenSubtitles, note: "Only phrase counts are used; no subtitle text ships. www.opensubtitles.org"}
+  - {id: piper, name: "Piper TTS voices es_MX-claude-high (Apache-2.0), es_MX-ald-medium (Unlicense)", license: Apache-2.0 / Unlicense, url: https://github.com/rhasspy/piper}
+  - {id: charla, name: "Charla original content: dialogues, texts, conversational glue", license: CC0-1.0, url: https://github.com/lcarvalho0201/Charla, note: Marked adapted}
+# Mined phrases made only of these are dropped ("de la", "no ya").
+function_words: [a, al, ante, con, de, del, desde, en, entre, hacia, hasta, para, por, según, sin, sobre, tras,
+  el, la, lo, los, las, un, una, unos, unas, y, e, o, u, ni, que, pero, si, no, ya, me, te, se, nos, le, les,
+  mi, tu, su, es, más, muy, tan, así, como, cuando, donde, este, esta, eso, esto, ese, esa, aquí, ahí, allí]

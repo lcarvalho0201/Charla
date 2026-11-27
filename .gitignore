@@ -31,3 +31,7 @@ public/ort/
 *report*.rtf
 *report*.txt
 public/models/
+pipeline/.venv/
+pipeline/raw/
+pipeline/work/
+pipeline/work-*.log

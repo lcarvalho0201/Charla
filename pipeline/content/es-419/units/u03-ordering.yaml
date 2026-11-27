@@ -1,0 +1,96 @@
+id: u03-ordering
+title: Ordering and paying
+situation: Ordering at a taco stand and a café
+cefr: A2
+functions: [order food and drinks, ask about the menu, ask for the bill, pay]
+keywords: [querer, cuenta, pagar, tarjeta, efectivo, cuánto, comer, tomar, agua, café, taco, propina]
+chunks:
+  - {text: "¿Me das dos de pastor, por favor?", en: ["Can I get two al pastor (tacos), please?"], note: "At taco stands you order by the filling."}
+  - {text: "¿Me regala un café americano?", en: ["Could I have an americano?"]}
+  - {text: "Para llevar.", en: ["To go."]}
+  - {text: "Para aquí.", en: ["For here."]}
+  - {text: "¿Con todo?", en: ["With everything? (onion and cilantro)"]}
+  - {text: "Sin cebolla, por favor.", en: ["No onion, please."]}
+  - {text: "¿Qué me recomienda?", en: ["What do you recommend?"]}
+  - {text: "¿Me trae la cuenta, por favor?", en: ["Could you bring me the check, please?"]}
+  - {text: "¿Aceptan tarjeta?", en: ["Do you take cards?"]}
+  - {text: "Quédese con el cambio.", en: ["Keep the change."]}
+  - {text: "¿Cuánto le debo?", en: ["How much do I owe you?"]}
+  - {text: "¿Algo más?", en: ["Anything else?"]}
+grammar:
+  - id: polite-requests
+    title: Polite orders without "quiero"
+    explanation: "«Quiero…» can sound blunt. Mexicans usually ask: «¿Me das…?», «¿Me regalas…?» (casual) or «¿Me da…?», «¿Me trae…?» (usted). Add «por favor» and you're perfect."
+dialogue:
+  title: At the taco stand
+  setting: A busy street stand at night. The taquero is fast.
+  roles: {npc: Taquero, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¡Joven! ¿Qué le damos?", en: "Young man! What can we get you?"}
+      responses:
+        - intent: Order pastor tacos
+          accepted: ["Tres de pastor, por favor.", "¿Me da tres de pastor?", "Me da tres tacos al pastor, por favor."]
+          keywords: [[pastor], [tres, dos, cuatro]]
+          next: n2
+        - intent: Ask what he recommends
+          accepted: ["¿Qué me recomienda?", "¿Cuál es el más rico?", "¿Qué es lo más pedido?"]
+          keywords: [[recomienda, rico, pedido]]
+          next: n1b
+    n1b:
+      npc: {text: "El pastor, joven, es la especialidad. ¿Cuántos le doy?", en: "The al pastor, it's the specialty. How many should I give you?"}
+      responses:
+        - intent: Order some
+          accepted: ["Tres, por favor.", "Deme tres.", "Tres de pastor, entonces."]
+          keywords: [[tres, dos, cuatro]]
+          next: n2
+    n2:
+      npc: {text: "¿Con todo?", en: "With everything?"}
+      responses:
+        - intent: Say yes
+          accepted: ["Sí, con todo.", "Con todo, por favor.", "Sí, por favor."]
+          keywords: [[sí, todo]]
+          next: n3
+        - intent: Say no onion
+          accepted: ["Sin cebolla, por favor.", "Con cilantro pero sin cebolla.", "Todo menos cebolla."]
+          keywords: [[sin, menos], [cebolla]]
+          next: n3
+    n3:
+      npc: {text: "Ahí van. ¿Algo de tomar?", en: "Here you go. Anything to drink?"}
+      responses:
+        - intent: Order a drink
+          accepted: ["Un agua de horchata, por favor.", "¿Me da un refresco?", "Una coca, por favor."]
+          keywords: [[agua, horchata, refresco, coca, jamaica]]
+          next: n4
+        - intent: Say no thanks
+          accepted: ["No, gracias, así está bien.", "Nada más, gracias.", "No, gracias."]
+          keywords: [[no], [gracias, así, nada]]
+          next: n4
+    n4:
+      npc: {text: "Son ciento veinte, joven.", en: "That's one hundred twenty."}
+      responses:
+        - intent: Pay and say thanks
+          accepted: ["Aquí tiene. Quédese con el cambio.", "Tenga, gracias.", "¿Acepta tarjeta?"]
+          keywords: [[aquí, tenga, tarjeta, cambio]]
+          next: null
+texts:
+  - id: t-u03-menu
+    type: menu
+    title: Taquería El Güero
+    cefr: A2
+    body: |
+      TACOS (orden de 5)
+      Pastor ........ $85
+      Suadero ....... $90
+      Bistec ........ $95
+      Campechano .... $95
+      Gringa (pastor con queso en tortilla de harina) .... $70
+      BEBIDAS
+      Agua de horchata / jamaica (1 L) .... $35
+      Refresco .... $30
+      *Solo efectivo*
+    questions:
+      - {q: "How do you pay here?", options: ["Card only", "Cash only", "Card or cash"], answer: 1}
+      - {q: "What is a gringa?", options: ["A drink", "Pastor with cheese in a flour tortilla", "A dessert"], answer: 1}
+      - {q: "How many tacos come in an order?", options: ["3", "5", "10"], answer: 1}

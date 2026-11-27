@@ -1,0 +1,69 @@
+id: u07-storytelling
+title: Telling what happened
+situation: Telling a friend about a crazy day
+cefr: B1
+functions: [tell a short story, sequence events, react to a story, ask what happened]
+keywords: [pasar, ayer, luego, después, entonces, primero, llegar, perder, encontrar, decir, ver]
+chunks:
+  - {text: "¿Qué te pasó?", en: ["What happened to you?"]}
+  - {text: "No vas a creer lo que me pasó.", en: ["You won't believe what happened to me."]}
+  - {text: "Resulta que…", en: ["So it turns out…"]}
+  - {text: "De repente…", en: ["Suddenly…"]}
+  - {text: "Y luego…", en: ["And then…"]}
+  - {text: "Total, que…", en: ["Long story short…"]}
+  - {text: "Al final…", en: ["In the end…"]}
+  - {text: "¿Y qué hiciste?", en: ["And what did you do?"]}
+  - {text: "¡No inventes!", en: ["No way!", "You're kidding!"], register: informal, note: "Mexico."}
+  - {text: "Me quedé de a seis.", en: ["I was stunned."], register: slang, note: "Mexico."}
+grammar:
+  - id: preterite-imperfect
+    title: Two past tenses in a story
+    explanation: "Imperfect sets the scene (what was going on: «estaba en el metro», «llovía»); preterite moves the story forward (what happened next: «de repente se paró el tren»)."
+dialogue:
+  title: The terrible morning
+  setting: You arrive late to meet Pau at a café.
+  roles: {npc: Pau, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¡Por fin! ¿Qué te pasó? Te estuve marcando.", en: "Finally! What happened to you? I kept calling you."}
+      responses:
+        - intent: Apologize and say something happened
+          accepted: ["Perdón, no vas a creer lo que me pasó.", "Lo siento, tuve una mañana horrible.", "Perdón, perdón. Me pasó de todo."]
+          keywords: [[perdón, siento], [pasó, horrible, mañana]]
+          next: n2
+    n2:
+      npc: {text: "¿Qué pasó? Cuéntame.", en: "What happened? Tell me."}
+      responses:
+        - intent: Say the metro stopped
+          accepted: ["Iba en el metro y de repente se paró como media hora.", "El metro se quedó parado entre dos estaciones.", "Resulta que el metro se descompuso."]
+          keywords: [[metro], [paró, parado, descompuso]]
+          next: n3
+        - intent: Say you lost your phone
+          accepted: ["Perdí mi celular en el camión.", "Se me olvidó el celular en un taxi.", "Resulta que no encontraba mi teléfono."]
+          keywords: [[celular, teléfono], [perdí, olvidó, encontraba]]
+          next: n3
+    n3:
+      npc: {text: "¡No inventes! ¿Y qué hiciste?", en: "No way! And what did you do?"}
+      responses:
+        - intent: Say how it ended
+          accepted: ["Al final caminé hasta aquí.", "Total, que tomé un taxi.", "Pues nada, esperé y llegué tarde."]
+          keywords: [[final, total, tomé, caminé, esperé, llegué]]
+          next: n4
+    n4:
+      npc: {text: "Ay, pobre. Bueno, ya estás aquí. ¿Te pido un café?", en: "Aw, poor thing. Well, you're here now. Shall I order you a coffee?"}
+      responses:
+        - intent: Accept
+          accepted: ["Sí, por favor, lo necesito.", "¡Sí! Uno bien cargado.", "Porfa, me urge."]
+          keywords: [[sí, porfa, por favor]]
+          next: null
+texts:
+  - id: t-u07-story
+    type: story
+    title: El perro del vecino
+    cefr: B1
+    body: |
+      El domingo pasado estaba leyendo en el parque cuando, de repente, un perro enorme se robó mi sándwich. Corrí detrás de él como cinco minutos. Total, que el perro era de mi vecino, don Ramón, que se murió de la risa y me invitó unos tacos para compensar. Al final, fue el mejor domingo del mes.
+    questions:
+      - {q: "What did the dog do?", options: ["Bit the narrator", "Stole a sandwich", "Got lost"], answer: 1}
+      - {q: "How did the story end?", options: ["The neighbor bought tacos", "The narrator went home angry", "The dog ran away"], answer: 0}

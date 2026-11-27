@@ -1,0 +1,75 @@
+id: u06-opinions
+title: Likes, dislikes and opinions
+situation: Talking about food, music and the city with a new friend
+cefr: B1
+functions: [say what you like and don't, give an opinion, agree and disagree politely, compare]
+keywords: [gustar, encantar, odiar, pensar, creer, mejor, peor, preferir, opinar, favorito, música, película]
+chunks:
+  - {text: "Me encanta.", en: ["I love it."]}
+  - {text: "No me late mucho.", en: ["I'm not too into it."], register: informal}
+  - {text: "No me gusta para nada.", en: ["I don't like it at all."]}
+  - {text: "Para mí, …", en: ["For me, …", "In my opinion, …"]}
+  - {text: "La neta, …", en: ["Honestly, …"], register: slang, note: "Mexico."}
+  - {text: "Yo también.", en: ["Me too."]}
+  - {text: "A mí tampoco.", en: ["Me neither."]}
+  - {text: "Depende.", en: ["It depends."]}
+  - {text: "Tienes razón.", en: ["You're right."]}
+  - {text: "No estoy tan seguro.", en: ["I'm not so sure."]}
+  - {text: "Está bien, pero…", en: ["It's okay, but…"]}
+  - {text: "Prefiero…", en: ["I prefer…"]}
+grammar:
+  - id: gustar
+    title: "gustar works backwards"
+    explanation: "«Me gusta el café» literally means 'coffee pleases me'. The thing liked is the subject: «me gustan los tacos» (plural). For agreement: «A mí también» (me too) / «A mí tampoco» (me neither), not «yo también» with gustar."
+dialogue:
+  title: Food debate
+  setting: Lunch with Karla at a fonda.
+  roles: {npc: Karla, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "Oye, ¿y a ti te gusta la comida picante?", en: "Hey, do you like spicy food?"}
+      responses:
+        - intent: Say you love it
+          accepted: ["¡Me encanta!", "Sí, me gusta mucho.", "Sí, entre más picante mejor."]
+          keywords: [[encanta, gusta, mejor]]
+          next: n2
+        - intent: Say not really
+          accepted: ["La verdad, no mucho.", "Un poquito nada más.", "No me late mucho, la neta."]
+          keywords: [[no, poquito, poco]]
+          next: n3
+    n2:
+      npc: {text: "¡Órale! Pues aquí la salsa verde está bravísima. ¿Cuál es tu platillo mexicano favorito?", en: "Wow! Well, the green salsa here is super hot. What's your favorite Mexican dish?"}
+      responses:
+        - intent: Name a favorite dish
+          accepted: ["Los chilaquiles, sin duda.", "Para mí, el mole.", "Me encantan los tacos al pastor."]
+          keywords: [[chilaquiles, mole, tacos, pozole, enchiladas, tamales]]
+          next: n4
+    n3:
+      npc: {text: "¡No te creo! Bueno, ni modo. ¿Y qué prefieres, comida mexicana o la de tu país?", en: "No way! Well, oh well. And what do you prefer, Mexican food or the food from your country?"}
+      responses:
+        - intent: Give a preference
+          accepted: ["Prefiero la mexicana, aunque no pique.", "Depende, las dos me gustan.", "Para mí, la mexicana es mejor."]
+          keywords: [[prefiero, depende, mejor, gustan]]
+          next: n4
+    n4:
+      npc: {text: "Yo pienso que la mejor comida de México es la de Oaxaca. ¿Tú qué opinas?", en: "I think the best food in Mexico is from Oaxaca. What do you think?"}
+      responses:
+        - intent: Agree
+          accepted: ["Tienes razón, es buenísima.", "Sí, yo también lo creo.", "Estoy de acuerdo, el mole de allá es increíble."]
+          keywords: [[razón, también, acuerdo]]
+          next: null
+        - intent: Disagree politely
+          accepted: ["No estoy tan seguro, la de Puebla también es muy rica.", "Mmm, depende. Yo prefiero la de Yucatán.", "Puede ser, pero a mí me gusta más la del norte."]
+          keywords: [[seguro, depende, pero, prefiero]]
+          next: null
+texts:
+  - id: t-u06-review
+    type: post
+    title: Restaurant review
+    cefr: B1
+    body: |
+      ⭐⭐⭐⭐ La Fonda de Doña Mari. La comida, buenísima: el mole está para chuparse los dedos. Eso sí, el servicio es un poco lento los fines de semana y no aceptan tarjeta. Precios muy razonables. ¡Volveré!
+    questions:
+      - {q: "What's the downside?", options: ["The food is expensive", "Slow service on weekends", "The mole is bland"], answer: 1}
+      - {q: "«Para chuparse los dedos» means…", options: ["finger-licking good", "too spicy", "too small"], answer: 0}

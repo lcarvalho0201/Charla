@@ -1,0 +1,66 @@
+id: u08-repair
+title: When you don't understand
+situation: Fast speech, noise and misunderstandings
+cefr: B1
+functions: [ask someone to repeat, ask them to slow down, check meaning, clear up a misunderstanding]
+keywords: [repetir, despacio, entender, significar, querer, decir, perdón, escuchar, oír, palabra]
+chunks:
+  - {text: "¿Mande?", en: ["Sorry?", "Pardon?"], note: "Mexico. Politer than «¿qué?»."}
+  - {text: "¿Me lo repites, por favor?", en: ["Could you repeat that, please?"]}
+  - {text: "¿Puedes hablar más despacio?", en: ["Can you speak more slowly?"]}
+  - {text: "No te escuché bien.", en: ["I didn't hear you well."]}
+  - {text: "¿Qué quiere decir…?", en: ["What does … mean?"]}
+  - {text: "¿Cómo se dice … en español?", en: ["How do you say … in Spanish?"]}
+  - {text: "¿Te refieres a…?", en: ["Do you mean…?"]}
+  - {text: "Creo que no me expliqué bien.", en: ["I don't think I explained myself well."]}
+  - {text: "Ah, ya entendí.", en: ["Oh, now I get it."]}
+  - {text: "Perdón, me confundí.", en: ["Sorry, I got confused."]}
+dialogue:
+  title: The fast talker
+  setting: A friendly guy at a party talks fast over loud music.
+  roles: {npc: Toño, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¿Y qué, güey, ya fuiste pa' Valle de Bravo o qué onda? 'Tá bien chido, ¿eh?", en: "So, dude, have you been to Valle de Bravo yet or what? It's really cool, eh?"}
+      responses:
+        - intent: Ask him to repeat more slowly
+          accepted: ["Perdón, ¿me lo repites más despacio?", "¿Mande? Con la música no te escuché.", "Perdón, no entendí. ¿Puedes hablar más despacio?"]
+          keywords: [[repites, despacio, escuché, entendí, mande]]
+          next: n2
+    n2:
+      npc: {text: "Jaja, perdón. Que si ya fuiste a Valle de Bravo. Es un pueblo con un lago, aquí cerca.", en: "Haha, sorry. I asked if you've been to Valle de Bravo. It's a town with a lake, close by."}
+      responses:
+        - intent: Say no and ask what 'chido' means
+          accepted: ["Ah, no, todavía no. ¿Qué quiere decir chido?", "No, nunca he ido. Oye, ¿qué significa chido?", "Todavía no. ¿Chido es como 'padre'?"]
+          keywords: [[no, todavía, nunca], [chido]]
+          next: n3
+        - intent: Say yes, you went
+          accepted: ["¡Sí! Fui el mes pasado, está precioso.", "Sí, ya fui. Me encantó.", "Sí, fui con unos amigos."]
+          keywords: [[sí, fui]]
+          next: n4
+    n3:
+      npc: {text: "Chido es como 'cool', 'padre'. Muy mexicano. Si quieres vamos un fin, ¿te late?", en: "Chido is like 'cool', 'padre'. Very Mexican. If you want we can go one weekend, sound good?"}
+      responses:
+        - intent: Accept
+          accepted: ["¡Me late! Suena muy chido.", "¡Va! Me encantaría.", "Sí, ¡qué buena onda!"]
+          keywords: [[late, va, encantaría, sí]]
+          next: null
+    n4:
+      npc: {text: "¡Qué chido! ¿Y subiste a la Peña?", en: "How cool! And did you climb up to La Peña?"}
+      responses:
+        - intent: Ask what La Peña is
+          accepted: ["¿Te refieres al mirador?", "¿Qué es la Peña?", "Perdón, ¿cuál es la Peña?"]
+          keywords: [[refieres, qué, cuál]]
+          next: n3
+texts:
+  - id: t-u08-voicenote
+    type: message
+    title: Voice note transcript
+    cefr: B2
+    body: |
+      Qué onda, oye, nomás pa' avisarte que siempre no voy a poder ir hoy, se me cruzó una cosa del trabajo. Pero ahorita que salga te marco, ¿va? Va, bye.
+    questions:
+      - {q: "What is the message about?", options: ["Confirming plans", "Cancelling today's plans", "Asking for directions"], answer: 1}
+      - {q: "«Siempre no» means…", options: ["always no", "actually not / never mind", "maybe"], answer: 1}
+      - {q: "When will they call?", options: ["Tomorrow", "When they get out of work", "Never"], answer: 1}

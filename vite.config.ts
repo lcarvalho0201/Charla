@@ -47,10 +47,11 @@ export default defineConfig({
             options: { cacheName: 'ort', cacheableResponse: { statuses: [200] } },
           },
           {
-            // Language packs (Phase 2): versioned paths, so cache-first is safe.
+            // Language packs: versioned paths, so cache-first is safe. installPack() fills this cache.
+            // rangeRequests: iOS Safari fetches <audio> with Range headers and needs 206 replies.
             urlPattern: ({ url }) => url.pathname.startsWith('/packs/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'packs', cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'packs', cacheableResponse: { statuses: [200] }, rangeRequests: true },
           },
         ],
       },

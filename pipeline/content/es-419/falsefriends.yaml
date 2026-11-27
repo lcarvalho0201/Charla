@@ -1,0 +1,39 @@
+# Words that look like English or Portuguese words but mean something else.
+# looks_like is the misleading word; actually is what the Spanish word means.
+- {word: embarazada, lang: en, looks_like: embarrassed, actually: "pregnant"}
+- {word: actual, lang: en, looks_like: actual, actually: "current"}
+- {word: actualmente, lang: en, looks_like: actually, actually: "currently, nowadays"}
+- {word: asistir, lang: en, looks_like: assist, actually: "to attend"}
+- {word: carpeta, lang: en, looks_like: carpet, actually: "folder"}
+- {word: constipado, lang: en, looks_like: constipated, actually: "having a cold"}
+- {word: éxito, lang: en, looks_like: exit, actually: "success"}
+- {word: librería, lang: en, looks_like: library, actually: "bookstore"}
+- {word: molestar, lang: en, looks_like: molest, actually: "to bother"}
+- {word: realizar, lang: en, looks_like: realize, actually: "to carry out"}
+- {word: recordar, lang: en, looks_like: record, actually: "to remember"}
+- {word: sensible, lang: en, looks_like: sensible, actually: "sensitive"}
+- {word: soportar, lang: en, looks_like: support, actually: "to put up with"}
+- {word: introducir, lang: en, looks_like: introduce (a person), actually: "to insert, to put in"}
+- {word: compromiso, lang: en, looks_like: compromise, actually: "commitment, engagement"}
+- {word: decepción, lang: en, looks_like: deception, actually: "disappointment"}
+- {word: once, lang: en, looks_like: once, actually: "eleven"}
+- {word: ropa, lang: en, looks_like: rope, actually: "clothes"}
+- {word: exquisito, lang: pt-BR, looks_like: esquisito (strange), actually: "delicious, exquisite"}
+- {word: oficina, lang: pt-BR, looks_like: oficina (repair shop), actually: "office"}
+- {word: polvo, lang: pt-BR, looks_like: polvo (octopus), actually: "dust, powder"}
+- {word: rato, lang: pt-BR, looks_like: rato (rat), actually: "a while"}
+- {word: largo, lang: pt-BR, looks_like: largo (wide), actually: "long"}
+- {word: apellido, lang: pt-BR, looks_like: apelido (nickname), actually: "surname"}
+- {word: cena, lang: pt-BR, looks_like: cena (scene), actually: "dinner"}
+- {word: zurdo, lang: pt-BR, looks_like: surdo (deaf), actually: "left-handed"}
+- {word: borracha, lang: pt-BR, looks_like: borracha (rubber, eraser), actually: "drunk (woman)"}
+- {word: pelado, lang: pt-BR, looks_like: pelado (naked), actually: "bald, shaved; broke (slang)"}
+- {word: exquisita, lang: pt-BR, looks_like: esquisita (strange), actually: "delicious, exquisite"}
+- {word: salada, lang: pt-BR, looks_like: salada (salad), actually: "salty (feminine)"}
+- {word: cachorro, lang: pt-BR, looks_like: cachorro (dog), actually: "puppy, cub"}
+- {word: copo, lang: pt-BR, looks_like: copo (drinking glass), actually: "flake (of snow), tuft"}
+- {word: todavía, lang: pt-BR, looks_like: todavia (however), actually: "still, yet"}
+- {word: pronto, lang: pt-BR, looks_like: pronto (ready), actually: "soon"}
+- {word: berro, lang: pt-BR, looks_like: berro (scream), actually: "watercress"}
+- {word: brincar, lang: pt-BR, looks_like: brincar (to play), actually: "to jump"}
+- {word: acordarse, lang: pt-BR, looks_like: acordar (to wake up), actually: "to remember"}

@@ -1,0 +1,58 @@
+# Conversational glue: the small words natives use constantly. kind: filler for all of these;
+# tags say which function. Original Charla content (CC0), Mexican / neutral Latin American usage.
+- {kind: filler, text: "o sea", en: ["I mean", "that is"], tags: [filler], note: "Rephrasing or clarifying. Very frequent."}
+- {kind: filler, text: "este…", en: ["um…", "uh…"], tags: [filler], note: "Mexico's main hesitation sound: 'este' while you think."}
+- {kind: filler, text: "pues", en: ["well", "so"], tags: [filler], note: "Starts answers: «Pues… no sé»."}
+- {kind: filler, text: "bueno", en: ["well", "okay"], tags: [filler, steering], note: "Also closes a topic: «Bueno, me voy»."}
+- {kind: filler, text: "a ver", en: ["let's see"], tags: [filler]}
+- {kind: filler, text: "la verdad", en: ["honestly", "to be honest"], tags: [filler, softener]}
+- {kind: filler, text: "es que…", en: ["it's just that…", "the thing is…"], tags: [filler, softener], note: "Introduces an excuse or explanation."}
+- {kind: filler, text: "digo", en: ["I mean"], tags: [filler], note: "Self-correction: «el martes, digo, el miércoles»."}
+- {kind: filler, text: "como que", en: ["kind of", "like"], tags: [filler]}
+- {kind: filler, text: "tipo", en: ["like"], tags: [filler], register: slang}
+- {kind: filler, text: "¿no?", en: ["right?"], tags: [filler, backchannel], note: "Tag question at the end of a sentence."}
+- {kind: filler, text: "¿verdad?", en: ["right?", "isn't it?"], tags: [filler, backchannel]}
+- {kind: filler, text: "¿sabes?", en: ["you know?"], tags: [filler]}
+- {kind: filler, text: "ajá", en: ["uh-huh"], tags: [backchannel]}
+- {kind: filler, text: "sí, sí", en: ["yeah, yeah", "right"], tags: [backchannel]}
+- {kind: filler, text: "claro", en: ["sure", "of course"], tags: [backchannel, reaction]}
+- {kind: filler, text: "ya", en: ["right", "I see", "already"], tags: [backchannel], note: "Short «ya» = 'got it'."}
+- {kind: filler, text: "ándale", en: ["exactly!", "come on!", "go ahead"], tags: [backchannel, reaction], note: "Mexico. «¡Ándale!» = 'that's it!'"}
+- {kind: filler, text: "órale", en: ["wow!", "okay, let's do it!"], tags: [reaction], note: "Mexico. Surprise or agreement."}
+- {kind: filler, text: "sale", en: ["okay", "deal"], tags: [backchannel], note: "Mexico. Agreeing to a plan: «¿A las 8? —Sale»."}
+- {kind: filler, text: "va", en: ["okay", "sounds good"], tags: [backchannel], note: "Mexico. Short for «va que va»."}
+- {kind: filler, text: "¿neta?", en: ["really?", "seriously?"], tags: [reaction], register: slang, note: "Mexico."}
+- {kind: filler, text: "¿en serio?", en: ["seriously?", "really?"], tags: [reaction]}
+- {kind: filler, text: "¿a poco?", en: ["no way!", "really?"], tags: [reaction], note: "Mexico. Surprised disbelief."}
+- {kind: filler, text: "¡no manches!", en: ["no way!", "you're kidding!"], tags: [reaction], register: slang, note: "Mexico. Polite version of a stronger phrase."}
+- {kind: filler, text: "¡qué padre!", en: ["how cool!"], tags: [reaction], note: "Mexico."}
+- {kind: filler, text: "¡qué buena onda!", en: ["how nice!", "that's great!"], tags: [reaction], note: "Mexico. «Es buena onda» = 'he/she is nice'."}
+- {kind: filler, text: "¡qué bien!", en: ["great!", "how nice!"], tags: [reaction]}
+- {kind: filler, text: "¡qué pena!", en: ["what a shame!", "how embarrassing!"], tags: [reaction], note: "In Mexico often 'how embarrassing'."}
+- {kind: filler, text: "¡qué mala onda!", en: ["that sucks!", "how mean!"], tags: [reaction], note: "Mexico."}
+- {kind: filler, text: "¡qué horror!", en: ["how awful!"], tags: [reaction]}
+- {kind: filler, text: "ni modo", en: ["oh well", "it can't be helped"], tags: [reaction], note: "Mexico. Accepting something you can't change."}
+- {kind: filler, text: "no pasa nada", en: ["no worries", "it's fine"], tags: [reaction, softener]}
+- {kind: filler, text: "no te preocupes", en: ["don't worry"], tags: [reaction, softener]}
+- {kind: filler, text: "con razón", en: ["no wonder", "that explains it"], tags: [reaction]}
+- {kind: filler, text: "¡qué rico!", en: ["delicious!", "how nice!"], tags: [reaction]}
+- {kind: filler, text: "igualmente", en: ["likewise", "you too"], tags: [backchannel]}
+- {kind: filler, text: "si quieres", en: ["if you want"], tags: [softener]}
+- {kind: filler, text: "¿te importa si…?", en: ["do you mind if…?"], tags: [softener]}
+- {kind: filler, text: "¿me podrías…?", en: ["could you…?"], tags: [softener], note: "Conditional = polite."}
+- {kind: filler, text: "¿me regalas…?", en: ["can I have…?", "could you give me…?"], tags: [softener], note: "Mexico/Colombia: ordering politely. You still pay!"}
+- {kind: filler, text: "¿me pasas…?", en: ["can you pass me…?"], tags: [softener]}
+- {kind: filler, text: "porfa", en: ["please (casual)"], tags: [softener], register: informal}
+- {kind: filler, text: "una pregunta", en: ["quick question"], tags: [steering], note: "Gets attention before asking."}
+- {kind: filler, text: "por cierto", en: ["by the way"], tags: [steering]}
+- {kind: filler, text: "oye", en: ["hey", "listen"], tags: [steering], note: "Getting someone's attention or changing the subject."}
+- {kind: filler, text: "fíjate que…", en: ["you know what…", "guess what…"], tags: [steering], note: "Mexico. Introduces news."}
+- {kind: filler, text: "total, que…", en: ["anyway, so…", "long story short…"], tags: [steering]}
+- {kind: filler, text: "en fin", en: ["anyway"], tags: [steering]}
+- {kind: filler, text: "cambiando de tema", en: ["changing the subject"], tags: [steering]}
+- {kind: filler, text: "¿y tú?", en: ["and you?"], tags: [steering]}
+- {kind: filler, text: "¿cómo que…?", en: ["what do you mean…?"], tags: [reaction]}
+- {kind: filler, text: "vale", en: ["okay"], tags: [backchannel], recognize: true, note: "Spain. Recognize it; in Mexico say «sale», «va» or «ok»."}
+- {kind: filler, text: "tío", en: ["dude", "man"], tags: [reaction], register: slang, recognize: true, note: "Spain. Mexico: «güey»."}
+- {kind: filler, text: "güey", en: ["dude"], tags: [reaction], register: slang, note: "Mexico, among friends only."}
+- {kind: filler, text: "¡qué guay!", en: ["how cool!"], tags: [reaction], recognize: true, note: "Spain. Mexico: «¡qué padre!»."}

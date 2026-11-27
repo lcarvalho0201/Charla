@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "charla/pack.schema.json",
+  "title": "Charla language pack (schemaVersion 1)",
+  "description": "Validates each pack file. Use #/$defs/<file> for the file being checked.",
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "license"],
+      "properties": {
+        "id": { "enum": ["tatoeba", "opensubtitles", "frequencywords", "wiktionary", "charla", "piper"] },
+        "ref": { "type": "string" },
+        "license": { "type": "string", "minLength": 2 },
+        "author": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "audio": {
+      "type": "object",
+      "required": ["file", "origin", "license", "durationMs"],
+      "properties": {
+        "file": { "type": "string", "pattern": "^audio/[0-9a-f]{16}\\.m4a$" },
+        "origin": { "enum": ["native", "tts"] },
+        "speaker": { "type": "string" },
+        "license": { "type": "string", "minLength": 2 },
+        "durationMs": { "type": "integer", "minimum": 100, "maximum": 30000 }
+      },
+      "additionalProperties": false
+    },
+    "cefr": { "enum": ["A1", "A2", "B1", "B2", "C1"] },
+    "item": {
+      "type": "object",
+      "required": ["id", "kind", "text", "translations", "cefr", "difficulty", "register", "tags", "source"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z]+:[a-z0-9-]+$" },
+        "kind": { "enum": ["word", "chunk", "sentence", "reduction", "filler"] },
+        "text": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "translations": { "type": "array", "items": { "type": "string", "minLength": 1 }, "minItems": 1 },
+        "literal": { "type": "string" },
+        "audio": { "type": "array", "items": { "$ref": "#/$defs/audio" } },
+        "ipa": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "freqRank": { "type": "integer", "minimum": 1 },
+        "cefr": { "$ref": "#/$defs/cefr" },
+        "difficulty": { "type": "integer", "minimum": 600, "maximum": 2200 },
+        "register": { "enum": ["neutral", "informal", "slang", "formal"] },
+        "variant": { "const": "recognize" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "cognateOf": { "type": "array", "items": { "type": "object", "required": ["lang", "word"], "properties": { "lang": { "type": "string" }, "word": { "type": "string" } }, "additionalProperties": false } },
+        "falseFriendOf": { "type": "array", "items": { "type": "object", "required": ["lang", "word", "actually"], "properties": { "lang": { "type": "string" }, "word": { "type": "string" }, "actually": { "type": "string" } }, "additionalProperties": false } },
+        "note": { "type": "string", "maxLength": 300 },
+        "examples": { "type": "array", "items": { "type": "string" }, "description": "ids of sentence items that use this word or chunk" },
+        "source": { "$ref": "#/$defs/source" },
+        "adapted": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "items": {
+      "type": "object",
+      "required": ["items"],
+      "properties": { "items": { "type": "array", "items": { "$ref": "#/$defs/item" }, "minItems": 1 } },
+      "additionalProperties": false
+    },
+    "unit": {
+      "type": "object",
+      "required": ["id", "title", "situation", "functions", "cefr", "itemIds", "dialogueId"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^u[0-9]{2}-[a-z0-9-]+$" },
+        "title": { "type": "string" },
+        "situation": { "type": "string" },
+        "functions": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "cefr": { "$ref": "#/$defs/cefr" },
+        "itemIds": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+        "grammar": { "type": "array", "items": { "type": "object", "required": ["id", "title", "explanation"], "properties": { "id": { "type": "string" }, "title": { "type": "string" }, "explanation": { "type": "string", "maxLength": 600 } }, "additionalProperties": false } },
+        "textIds": { "type": "array", "items": { "type": "string" } },
+        "dialogueId": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "object",
+      "required": ["units"],
+      "properties": { "units": { "type": "array", "items": { "$ref": "#/$defs/unit" }, "minItems": 1 } },
+      "additionalProperties": false
+    },
+    "line": {
+      "type": "object",
+      "required": ["text", "translation"],
+      "properties": { "text": { "type": "string" }, "translation": { "type": "string" }, "audio": { "$ref": "#/$defs/audio" } },
+      "additionalProperties": false
+    },
+    "dialogue": {
+      "type": "object",
+      "required": ["id", "title", "setting", "roles", "start", "nodes", "source"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "setting": { "type": "string" },
+        "roles": { "type": "object", "required": ["npc", "learner"], "properties": { "npc": { "type": "string" }, "learner": { "type": "string" } }, "additionalProperties": false },
+        "start": { "type": "string" },
+        "nodes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "required": ["npc", "responses"],
+            "properties": {
+              "npc": { "$ref": "#/$defs/line" },
+              "responses": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["intent", "accepted", "next"],
+                  "properties": {
+                    "intent": { "type": "string" },
+                    "accepted": { "type": "array", "items": { "type": "string" }, "minItems": 2 },
+                    "keywords": { "type": "array", "items": { "type": "array", "items": { "type": "string" }, "minItems": 1 } },
+                    "next": { "type": ["string", "null"] }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "fallback": { "$ref": "#/$defs/line" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "source": { "$ref": "#/$defs/source" }
+      },
+      "additionalProperties": false
+    },
+    "dialogues": {
+      "type": "object",
+      "required": ["dialogues"],
+      "properties": { "dialogues": { "type": "array", "items": { "$ref": "#/$defs/dialogue" } } },
+      "additionalProperties": false
+    },
+    "text": {
+      "type": "object",
+      "required": ["id", "type", "title", "cefr", "body", "questions", "adapted", "source"],
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "enum": ["message", "menu", "sign", "news", "story", "post", "chat"] },
+        "title": { "type": "string" },
+        "cefr": { "$ref": "#/$defs/cefr" },
+        "body": { "type": "string" },
+        "audio": { "$ref": "#/$defs/audio" },
+        "questions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["q", "options", "answer"],
+            "properties": { "q": { "type": "string" }, "options": { "type": "array", "items": { "type": "string" }, "minItems": 2 }, "answer": { "type": "integer", "minimum": 0 } },
+            "additionalProperties": false
+          }
+        },
+        "adapted": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/source" }
+      },
+      "additionalProperties": false
+    },
+    "texts": {
+      "type": "object",
+      "required": ["texts"],
+      "properties": { "texts": { "type": "array", "items": { "$ref": "#/$defs/text" } } },
+      "additionalProperties": false
+    },
+    "dict": {
+      "type": "object",
+      "required": ["entries", "forms"],
+      "properties": {
+        "entries": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["g"],
+            "properties": { "g": { "type": "array", "items": { "type": "string" }, "minItems": 1, "maxItems": 4 }, "ipa": { "type": "string" }, "pos": { "type": "string" } },
+            "additionalProperties": false
+          }
+        },
+        "forms": { "type": "object", "additionalProperties": { "type": "string" } }
+      },
+      "additionalProperties": false
+    },
+    "manifest": {
+      "type": "object",
+      "required": ["schemaVersion", "lang", "version", "builtAt", "counts", "files", "audioBytes", "sources"],
+      "properties": {
+        "schemaVersion": { "const": 1 },
+        "lang": { "type": "string" },
+        "version": { "type": "string", "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$" },
+        "builtAt": { "type": "string" },
+        "counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "files": { "type": "object", "additionalProperties": { "type": "object", "required": ["bytes", "sha256"], "properties": { "bytes": { "type": "integer" }, "sha256": { "type": "string" } }, "additionalProperties": false } },
+        "audioBytes": { "type": "integer" },
+        "audioFiles": { "type": "integer" },
+        "sources": { "type": "array", "items": { "type": "object", "required": ["id", "name", "license", "url"], "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "license": { "type": "string" }, "url": { "type": "string" }, "note": { "type": "string" } }, "additionalProperties": false } }
+      },
+      "additionalProperties": false
+    }
+  }
+}

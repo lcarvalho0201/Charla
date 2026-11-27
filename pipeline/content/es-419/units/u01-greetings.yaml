@@ -1,0 +1,74 @@
+id: u01-greetings
+title: Saying hi and introducing yourself
+situation: Meeting a new neighbor in the building hallway
+cefr: A2
+functions: [greet, introduce yourself, say where you're from, say goodbye]
+keywords: [hola, llamar, gusto, conocer, vivir, nombre, encantado, venir]
+chunks:
+  - {text: "¿Qué tal?", en: ["How's it going?"]}
+  - {text: "¿Cómo te va?", en: ["How are you doing?"]}
+  - {text: "Mucho gusto.", en: ["Nice to meet you."]}
+  - {text: "Igualmente.", en: ["Likewise."]}
+  - {text: "Me llamo…", en: ["My name is…"]}
+  - {text: "Soy de…", en: ["I'm from…"]}
+  - {text: "¿A qué te dedicas?", en: ["What do you do (for work)?"]}
+  - {text: "Acabo de mudarme.", en: ["I just moved in."]}
+  - {text: "Cualquier cosa, aquí estoy.", en: ["If you need anything, I'm here."], register: informal}
+  - {text: "Nos vemos.", en: ["See you."]}
+  - {text: "Que te vaya bien.", en: ["Take care.", "Have a good one."]}
+grammar:
+  - id: tu-usted
+    title: tú or usted?
+    explanation: "Use tú with people your age and in casual settings; usted with older people, officials and in formal service. When unsure, start with usted and switch if they say «háblame de tú»."
+dialogue:
+  title: The new neighbor
+  setting: You meet Daniela by the elevator.
+  roles: {npc: Daniela, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "¡Hola! ¿Eres el nuevo vecino del cuatro?", en: "Hi! Are you the new neighbor in number four?"}
+      responses:
+        - intent: Say yes and introduce yourself
+          accepted: ["Sí, soy yo. Me llamo Alex.", "Sí, acabo de mudarme. Soy Alex.", "Sí, mucho gusto, me llamo Alex."]
+          keywords: [[sí, soy, llamo, mudarme]]
+          next: n2
+      fallback: {text: "Perdón, ¿vives en el cuatro?", en: "Sorry, do you live in number four?"}
+    n2:
+      npc: {text: "¡Mucho gusto! Yo soy Daniela. ¿Y de dónde eres?", en: "Nice to meet you! I'm Daniela. And where are you from?"}
+      responses:
+        - intent: Say where you're from
+          accepted: ["Soy de Estados Unidos.", "Igualmente. Soy de Boston.", "Mucho gusto. Vengo de Estados Unidos."]
+          keywords: [[soy, vengo], [de]]
+          next: n3
+    n3:
+      npc: {text: "¡Órale! ¿Y qué te trae por aquí? ¿Trabajo?", en: "Wow! And what brings you here? Work?"}
+      responses:
+        - intent: Say it's for work
+          accepted: ["Sí, por trabajo.", "Sí, vine por trabajo.", "Sí, trabajo aquí cerca."]
+          keywords: [[trabajo, trabajar]]
+          next: n4
+        - intent: Say you're here to learn Spanish
+          accepted: ["No, vine a aprender español.", "Estoy aprendiendo español.", "Quiero practicar mi español."]
+          keywords: [[español, aprender, practicar]]
+          next: n4
+    n4:
+      npc: {text: "Qué buena onda. Bueno, cualquier cosa, aquí estoy, ¿eh?", en: "That's great. Well, if you need anything, I'm here, okay?"}
+      responses:
+        - intent: Thank her and say goodbye
+          accepted: ["Muchas gracias. Nos vemos.", "Gracias, igualmente. ¡Que te vaya bien!", "Gracias, Daniela. Nos vemos luego."]
+          keywords: [[gracias], [nos vemos, vaya bien, luego, adiós]]
+          next: null
+texts:
+  - id: t-u01-whatsapp
+    type: chat
+    title: Building group chat
+    cefr: A2
+    body: |
+      Daniela: Hola a todos 👋 Les presento a Alex, el nuevo vecino del 4. ¡Bienvenido!
+      Don Ramón: Bienvenido, joven. Cualquier cosa, estoy en el 2.
+      Alex: ¡Muchas gracias! Mucho gusto a todos.
+      Lupita: ¡Bienvenido! El martes pasa la basura temprano, ojo 😅
+    questions:
+      - {q: "Who lives in apartment 2?", options: ["Daniela", "Don Ramón", "Lupita"], answer: 1}
+      - {q: "What does Lupita warn Alex about?", options: ["Noise at night", "The garbage truck comes early on Tuesday", "The elevator is broken"], answer: 1}

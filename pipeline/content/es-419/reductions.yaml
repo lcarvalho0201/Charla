@@ -1,0 +1,16 @@
+# How words shrink in fast casual speech (Mexico / Latin America). Counted in subtitles for evidence.
+- {text: "pa'", full: "para", en: ["for", "to"], pattern: "\\bpa['’]?\\s", note: "«Voy pa' la casa». Very common."}
+- {text: "pa' que", full: "para que", en: ["so that"], pattern: "\\bpa['’]? que\\b"}
+- {text: "'tá", full: "está", en: ["is"], pattern: "(^|\\s)['’]t[áa]\\b", note: "«¿Cómo 'tás?», «'tá bien»."}
+- {text: "'toy", full: "estoy", en: ["I am"], pattern: "(^|\\s)['’]toy\\b"}
+- {text: "pos", full: "pues", en: ["well"], pattern: "\\bpos\\b", note: "Mexico, rural or very casual."}
+- {text: "ps", full: "pues", en: ["well"], pattern: "\\bps\\b", note: "Even shorter. Very casual."}
+- {text: "nomás", full: "no más / solo", en: ["just", "only"], pattern: "\\bnom[áa]s\\b", note: "Mexico: «nomás quería saludar» = 'I just wanted to say hi'."}
+- {text: "ahorita", full: "ahora", en: ["right now", "in a bit (or never!)"], pattern: "\\bahorita\\b", note: "Mexico: can mean now, soon, or a vague later."}
+- {text: "ta' bueno", full: "está bueno", en: ["okay, fine"], pattern: "\\bta['’]? bueno\\b"}
+- {text: "na' más", full: "nada más", en: ["just", "nothing else"], pattern: "\\bna['’] m[áa]s\\b"}
+- {text: "'ira", full: "mira", en: ["look"], pattern: "(^|\\s)['’]ira\\b"}
+- {text: "¿qué onda?", full: "¿qué tal? / ¿qué pasa?", en: ["what's up?"], pattern: "qu[ée] onda", cefr: A2, note: "Mexico. Greeting between friends."}
+- {text: "¿mande?", full: "¿qué? / ¿cómo?", en: ["sorry?", "pardon?"], pattern: "\\bmande\\b", cefr: A2, note: "Mexico: the polite way to say 'what?' when you didn't hear."}
+- {text: "ahí nos vemos", full: "nos vemos", en: ["see you"], pattern: "ah[íi] nos vemos"}
+- {text: "¿qué tal?", full: "¿qué tal estás?", en: ["how's it going?"], pattern: "qu[ée] tal\\b", cefr: A1}

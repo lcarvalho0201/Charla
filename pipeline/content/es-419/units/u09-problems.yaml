@@ -1,0 +1,62 @@
+id: u09-problems
+title: Handling problems
+situation: Wrong order, lost items, pharmacy, phone trouble
+cefr: B1
+functions: [complain politely, explain a problem, ask for a solution, describe symptoms]
+keywords: [problema, equivocar, pedir, cambiar, doler, farmacia, perder, funcionar, ayudar, solución]
+chunks:
+  - {text: "Disculpe, creo que hay un error.", en: ["Excuse me, I think there's a mistake."]}
+  - {text: "Yo no pedí esto.", en: ["I didn't order this."]}
+  - {text: "¿Me lo puede cambiar?", en: ["Could you change it for me?"]}
+  - {text: "No funciona.", en: ["It doesn't work."]}
+  - {text: "Se me perdió…", en: ["I lost…"], note: "«Se me» makes it an accident, not your fault."}
+  - {text: "Me duele la cabeza.", en: ["I have a headache."]}
+  - {text: "¿Tiene algo para…?", en: ["Do you have something for…?"]}
+  - {text: "¿Qué me recomienda?", en: ["What do you recommend?"]}
+  - {text: "No hay problema.", en: ["No problem."]}
+  - {text: "Se me descargó el celular.", en: ["My phone died."]}
+grammar:
+  - id: se-me
+    title: "Accidents with «se me»"
+    explanation: "Spanish blames the object, not you: «se me cayó» (it fell from me = I dropped it), «se me olvidó» (I forgot), «se me rompió» (it broke on me). Natives use this constantly."
+dialogue:
+  title: Wrong order
+  setting: A restaurant. The waiter brings the wrong dish.
+  roles: {npc: Mesero, learner: You}
+  start: n1
+  nodes:
+    n1:
+      npc: {text: "Aquí tiene sus enchiladas suizas. ¡Provecho!", en: "Here are your enchiladas suizas. Enjoy!"}
+      responses:
+        - intent: Politely say it's not what you ordered
+          accepted: ["Disculpe, creo que hay un error. Yo pedí enchiladas verdes.", "Perdón, yo no pedí esto. Pedí las verdes.", "Disculpe, estas no son las mías."]
+          keywords: [[error, no pedí, no son, disculpe, perdón]]
+          next: n2
+    n2:
+      npc: {text: "¡Ay, perdón! ¿Pidió las verdes con pollo, verdad?", en: "Oh, sorry! You ordered the green ones with chicken, right?"}
+      responses:
+        - intent: Confirm
+          accepted: ["Sí, las verdes con pollo.", "Exacto, con pollo, por favor.", "Sí, esas."]
+          keywords: [[sí, exacto, verdes, pollo]]
+          next: n3
+        - intent: Correct him (with cheese, not chicken)
+          accepted: ["No, las verdes con queso.", "Casi: verdes, pero con queso.", "Con queso, no con pollo."]
+          keywords: [[queso]]
+          next: n3
+    n3:
+      npc: {text: "Ahorita se las cambio. Le traigo unas tortillitas mientras, ¿sí?", en: "I'll change them right away. I'll bring you some tortillas in the meantime, okay?"}
+      responses:
+        - intent: Thank him
+          accepted: ["Muchas gracias, no hay problema.", "Gracias, muy amable.", "Sale, gracias."]
+          keywords: [[gracias, sale]]
+          next: null
+texts:
+  - id: t-u09-pharmacy
+    type: sign
+    title: Pharmacy label
+    cefr: B1
+    body: |
+      PARACETAMOL 500 mg. Tomar 1 tableta cada 8 horas en caso de dolor o fiebre. No exceder 4 tabletas en 24 horas. No se administre a menores de 6 años. Consulte a su médico si los síntomas persisten más de 3 días.
+    questions:
+      - {q: "How often can you take it?", options: ["Every 4 hours", "Every 8 hours", "Once a day"], answer: 1}
+      - {q: "When should you see a doctor?", options: ["If symptoms last more than 3 days", "Before taking it", "Never"], answer: 0}

@@ -1,9 +1,53 @@
 <script lang="ts">
   import { activeProfile, app, selectLanguage } from '../lib/app-state.svelte'
+  import { formatBytes } from '../lib/device'
   import { LANGUAGES, getLanguage } from '../lib/languages'
+  import { fetchManifest, installPack, isInstalled, removePack, type Manifest } from '../lib/pack'
+  import Library from './Library.svelte'
 
   const active = $derived(getLanguage(app.settings?.activeLang ?? ''))
   const profile = $derived(activeProfile())
+
+  let manifest = $state<Manifest | null>(null)
+  let installed = $state(false)
+  let progress = $state<number | null>(null)
+  let packError = $state('')
+  let browsing = $state(false)
+
+  // Re-check the pack whenever the active language changes.
+  $effect(() => {
+    const lang = active
+    manifest = null
+    installed = false
+    packError = ''
+    browsing = false
+    if (!lang?.packVersion) return
+    const version = lang.packVersion
+    isInstalled(lang.code, version).then((v) => (installed = v))
+    fetchManifest(lang.code, version).then((m) => (manifest = m)).catch(() => {
+      if (!navigator.onLine) packError = 'Connect to the internet once to download this pack.'
+    })
+  })
+
+  async function download() {
+    if (!active?.packVersion) return
+    packError = ''
+    progress = 0
+    try {
+      await installPack(active.code, active.packVersion, (done, total) => (progress = done / total))
+      installed = true
+    } catch (e) {
+      packError = `Download failed: ${(e as Error).message}. Try again on Wi-Fi.`
+    } finally {
+      progress = null
+    }
+  }
+
+  async function remove() {
+    if (!active || !confirm(`Remove the ${active.name} pack from this phone? Your progress is kept.`)) return
+    await removePack(active.code)
+    installed = false
+  }
 
   function started(code: string) {
     return app.profiles.find((p) => p.lang === code)
@@ -16,6 +60,9 @@
   }
 </script>
 
+{#if browsing && active?.packVersion}
+  <Library lang={active.code} version={active.packVersion} onBack={() => (browsing = false)} />
+{:else}
 <h1>Charla</h1>
 
 {#if active && profile}
@@ -27,7 +74,31 @@
     </div>
   </section>
   {#if active.packVersion}
-    <button class="primary block">Start session</button>
+    <section class="card">
+      <div class="pack-head">
+        <strong>{active.name} pack {active.packVersion}</strong>
+        <span class="small {installed ? 'ok' : 'muted'}">{installed ? '✓ On this phone' : 'Not downloaded'}</span>
+      </div>
+      {#if manifest}
+        <p class="small muted">
+          {manifest.counts.units} units · {manifest.counts.sentence} sentences · {manifest.counts.word} words ·
+          {formatBytes(manifest.audioBytes + Object.values(manifest.files).reduce((a, f) => a + f.bytes, 0))}
+        </p>
+      {/if}
+      {#if packError}<p class="small bad">{packError}</p>{/if}
+      {#if progress !== null}
+        <progress max="1" value={progress}></progress>
+        <p class="small muted">Downloading… {Math.round(progress * 100)}%</p>
+      {:else if installed}
+        <div class="row">
+          <button class="primary" onclick={() => (browsing = true)}>Browse pack</button>
+          <button class="danger" onclick={remove}>Remove</button>
+        </div>
+      {:else}
+        <button class="primary block" onclick={download}>Download for offline use</button>
+      {/if}
+    </section>
+    <p class="small muted">Lessons start in Phase 3. For now, browse the pack and try the Speech lab.</p>
   {:else}
     <p class="banner">The {active.name} content pack hasn't been built yet. Lessons arrive in Phases 2–3. For now, try the Speech lab.</p>
   {/if}
@@ -54,7 +125,21 @@
   {/each}
 </ul>
 
+{/if}
+
 <style>
+  .pack-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  progress {
+    width: 100%;
+    height: 10px;
+    accent-color: var(--accent);
+  }
   .current {
     display: flex;
     align-items: center;
