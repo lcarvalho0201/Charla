@@ -30,3 +30,4 @@ yarn-error.log*
 public/ort/
 *report*.rtf
 *report*.txt
+public/models/

@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onMount } from 'svelte'
   import { app, refresh } from './lib/app-state.svelte'
+  import { cleanupStaleStorage } from './lib/cleanup'
   import { requestPersistence } from './lib/device'
   import Home from './screens/Home.svelte'
   import Progress from './screens/Progress.svelte'
@@ -26,6 +27,7 @@
   onMount(() => {
     refresh()
     requestPersistence()
+    cleanupStaleStorage()
   })
 </script>
 

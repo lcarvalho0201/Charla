@@ -1,13 +1,14 @@
 <script lang="ts">
-  // Phase 1 spike (PLAN.md): measure on-device recognition on the real phone before building on it.
-  import { onMount } from 'svelte'
+  // Speaking test bench. Mirrors the lesson flow: the engine builds in the background when the
+  // screen opens, one mic grant per visit, recording stops on silence, grading runs automatically.
+  import { onDestroy, onMount } from 'svelte'
   import { app } from '../lib/app-state.svelte'
-  import { Recorder, decodeTo16kMono, type Recording } from '../lib/audio/recorder'
+  import { MicSession, decodeTo16kMono } from '../lib/audio/mic'
   import { formatBytes, isStandalone, storageInfo } from '../lib/device'
   import { LANGUAGES, getLanguage } from '../lib/languages'
   import { compareWords, type Comparison } from '../lib/speech/compare'
+  import { engine, lastCrash, release, resetEngineChoice, transcribe, warmUp } from '../lib/speech/engine.svelte'
   import { listenWithWebSpeech, webSpeechAvailable } from '../lib/speech/webspeech'
-  import { gpuAvailable, setTrace, takeCrashTrace, terminateGpu, transcribeWithGpu, type GpuModel, type GpuVariant } from '../lib/speech/gpu'
 
   interface Run {
     engine: string
@@ -17,15 +18,19 @@
     error?: string
   }
 
+  const RUNS_KEY = 'charla.lab.runs'
   let langCode = $state(app.settings?.activeLang ?? 'es-419')
   const lang = $derived(getLanguage(langCode)!)
   let expected = $state(getLanguage(app.settings?.activeLang ?? 'es-419')?.sampleSentence ?? '')
-  let recording = $state<Recording | null>(null)
+  let phase = $state<'idle' | 'recording' | 'grading'>('idle')
   let audioUrl = $state<string | null>(null)
-  let isRecording = $state(false)
-  let busy = $state<string | null>(null)
-  const RUNS_KEY = 'charla.lab.runs'
   let runs = $state<Run[]>(loadRuns())
+  let diag = $state<Record<string, string>>({})
+  let voices = $state<SpeechSynthesisVoice[]>([])
+  let copied = $state(false)
+  let busyWebSpeech = $state(false)
+
+  const mic = new MicSession()
 
   function loadRuns(): Run[] {
     try {
@@ -43,13 +48,10 @@
       /* storage unavailable */
     }
   })
-  let diag = $state<Record<string, string>>({})
-  let voices = $state<SpeechSynthesisVoice[]>([])
-  let engineLog = $state<string[]>([])
-  let copied = $state(false)
-  const crash = takeCrashTrace()
 
-  const recorder = new Recorder()
+  function addRun(run: Run) {
+    runs = [run, ...runs]
+  }
 
   function changeLang(code: string) {
     langCode = code
@@ -58,131 +60,143 @@
   }
 
   function loadVoices() {
-    const all = speechSynthesis.getVoices()
-    const base = lang.whisperLang
-    voices = all.filter((v) => v.lang.toLowerCase().startsWith(base))
+    voices = speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith(lang.whisperLang))
   }
 
   async function gpuSummary(): Promise<string> {
-    const gpu = (navigator as Navigator & { gpu?: GPU }).gpu
-    if (!gpu) return 'no'
-    const adapter = await gpu.requestAdapter().catch(() => null)
-    if (!adapter) return 'API present, no adapter'
-    const mb = (n: number) => `${Math.round(n / 1024 / 1024)} MB`
-    return `yes · shader-f16 ${adapter.features.has('shader-f16')} · maxBuffer ${mb(adapter.limits.maxBufferSize)} · maxStorageBinding ${mb(adapter.limits.maxStorageBufferBindingSize)}`
+    const adapter = await navigator.gpu?.requestAdapter().catch(() => null)
+    if (!adapter) return 'gpu' in navigator ? 'API present, no adapter' : 'no'
+    return `yes · shader-f16 ${adapter.features.has('shader-f16')}`
+  }
+
+  // Release the mic when the app is hidden (removes the iOS mic indicator); re-acquired on next tap.
+  function onVisibility() {
+    if (document.hidden) mic.close()
   }
 
   onMount(async () => {
+    warmUp() // build the engine in the background while the screen is in use
+    document.addEventListener('visibilitychange', onVisibility)
+    loadVoices()
+    speechSynthesis.onvoiceschanged = loadVoices
     const s = await storageInfo()
     diag = {
       'Home screen app': isStandalone() ? 'yes' : 'no',
-      'Cross-origin isolated': String(crossOriginIsolated),
-      'WASM JSPI (17 MB runtime)': String('Suspending' in WebAssembly),
-      'CPU threads': String(navigator.hardwareConcurrency ?? '?'),
       WebGPU: await gpuSummary(),
+      'WASM JSPI (17 MB runtime)': String('Suspending' in WebAssembly),
       'Web Speech API': String(webSpeechAvailable()),
       Online: String(navigator.onLine),
       'Storage used / quota': `${formatBytes(s.usage)} / ${formatBytes(s.quota)}`,
       'User agent': navigator.userAgent,
     }
-    loadVoices()
-    speechSynthesis.onvoiceschanged = loadVoices
   })
 
-  async function toggleRecord() {
-    if (isRecording) {
-      recording = await recorder.stop()
-      isRecording = false
-      if (audioUrl) URL.revokeObjectURL(audioUrl)
-      audioUrl = URL.createObjectURL(recording.blob)
-    } else {
-      try {
-        await recorder.start()
-        isRecording = true
-      } catch (e) {
-        alert(`Microphone unavailable: ${(e as Error).message}`)
-      }
-    }
-  }
+  onDestroy(() => {
+    document.removeEventListener('visibilitychange', onVisibility)
+    speechSynthesis.onvoiceschanged = null
+    mic.close()
+    release() // leaving the speaking screen frees the model
+    if (audioUrl) URL.revokeObjectURL(audioUrl)
+  })
 
-  async function runGpu(model: GpuModel, variant: GpuVariant) {
-    if (!recording) return
-    busy = `gpu-${model}-${variant}`
-    engineLog = []
+  async function speakAndGrade() {
+    if (phase === 'recording') return mic.stop()
+    if (phase !== 'idle') return
+    phase = 'recording'
+    let rec
     try {
-      setTrace(`decoding audio (gpu ${model}-${variant})`)
-      const pcm = await decodeTo16kMono(recording.blob)
-      const out = await transcribeWithGpu(pcm, model, variant, lang.whisperLang, (m) => {
-        engineLog = [...engineLog.slice(-30), m]
-      })
-      runs = [
-        {
-          engine: `Whisper GPU ${model} ${variant}`,
-          text: out.text,
-          ms: `load ${Math.round(out.loadMs)} ms${out.runtime ? ` (${out.runtime})` : ''} · transcribe ${Math.round(out.transcribeMs)} ms · audio ${Math.round(recording.durationMs)} ms`,
-          comparison: compareWords(expected, out.text, lang.normalization.stripAccentsForGrading),
-        },
-        ...runs,
-      ]
+      rec = await mic.record()
     } catch (e) {
-      setTrace(null)
-      runs = [{ engine: `Whisper GPU ${model} ${variant}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
-    } finally {
-      busy = null
+      phase = 'idle'
+      return alert(`Microphone unavailable: ${(e as Error).message}`)
     }
+    if (audioUrl) URL.revokeObjectURL(audioUrl)
+    audioUrl = URL.createObjectURL(rec.blob)
+    const label = `Whisper ${engine.model}`
+    if (!rec.heardSpeech) {
+      phase = 'idle'
+      return addRun({ engine: label, text: '', ms: '', comparison: { score: 0, words: [] }, error: "Didn't catch that. Try again, or self-grade." })
+    }
+    phase = 'grading'
+    const waitStart = performance.now()
+    const result = await transcribe(await decodeTo16kMono(rec.blob), lang.whisperLang)
+    const waited = performance.now() - waitStart
+    phase = 'idle'
+    if (!result) {
+      return addRun({ engine: label, text: '', ms: '', comparison: { score: 0, words: [] }, error: `Engine unavailable (${engine.error ?? 'unknown'}). Self-grade.` })
+    }
+    addRun({
+      engine: label,
+      text: result.text,
+      ms: `speech ${Math.round(rec.durationMs)} ms · transcribe ${Math.round(result.ms)} ms · wait after speaking ${Math.round(waited)} ms`,
+      comparison: compareWords(expected, result.text, lang.normalization.stripAccentsForGrading),
+    })
   }
 
   async function runWebSpeech() {
-    busy = 'webspeech'
+    busyWebSpeech = true
     try {
-      const { result } = listenWithWebSpeech(lang.webSpeechLang)
-      const r = await result
+      const r = await listenWithWebSpeech(lang.webSpeechLang).result
       const best = r.alternatives[0]?.transcript ?? ''
-      runs = [
-        {
-          engine: 'Web Speech (live)',
-          text: r.alternatives.map((a) => `${a.transcript} (${a.confidence.toFixed(2)})`).join(' | '),
-          ms: `${Math.round(r.ms)} ms incl. speaking · ${navigator.onLine ? 'online' : 'offline'}`,
-          comparison: compareWords(expected, best, lang.normalization.stripAccentsForGrading),
-        },
-        ...runs,
-      ]
+      addRun({
+        engine: 'Web Speech (live)',
+        text: r.alternatives.map((a) => `${a.transcript} (${a.confidence.toFixed(2)})`).join(' | '),
+        ms: `${Math.round(r.ms)} ms incl. speaking · ${navigator.onLine ? 'online' : 'offline'}`,
+        comparison: compareWords(expected, best, lang.normalization.stripAccentsForGrading),
+      })
     } catch (e) {
-      runs = [{ engine: 'Web Speech (live)', text: '', ms: navigator.onLine ? 'online' : 'offline', comparison: { score: 0, words: [] }, error: (e as Error).message }, ...runs]
+      addRun({ engine: 'Web Speech (live)', text: '', ms: navigator.onLine ? 'online' : 'offline', comparison: { score: 0, words: [] }, error: (e as Error).message })
     } finally {
-      busy = null
+      busyWebSpeech = false
     }
   }
 
-  function speak(voice?: SpeechSynthesisVoice) {
+  function speak(voice: SpeechSynthesisVoice) {
     speechSynthesis.cancel()
     const u = new SpeechSynthesisUtterance(expected)
     u.lang = lang.webSpeechLang
-    if (voice) u.voice = voice
+    u.voice = voice
     speechSynthesis.speak(u)
   }
 
   async function copyReport() {
     const lines = [
       `Charla speech lab · ${new Date().toISOString()} · ${lang.name}`,
-      ...(crash ? [`PREVIOUS GPU RUN CRASHED at: ${crash.stage} (${crash.at})`] : []),
+      ...(lastCrash ? [`PREVIOUS RUN CRASHED at: ${lastCrash.stage} (${lastCrash.at})`] : []),
+      `Engine: whisper-${engine.model} lite · ${engine.status}${engine.loadMs ? ` · built in ${Math.round(engine.loadMs)} ms` : ''}${engine.error ? ` · ${engine.error}` : ''}`,
       ...Object.entries(diag).map(([k, v]) => `${k}: ${v}`),
-      `Voices (${lang.whisperLang}): ${voices.map((v) => `${v.name} [${v.lang}]${v.localService ? '' : ' (network)'}`).join(', ') || 'none'}`,
+      `Voices (${lang.whisperLang}): ${voices.map((v) => `${v.name} [${v.lang}]`).join(', ') || 'none'}`,
       `Expected: ${expected}`,
-      ...runs.map((r) => `${r.engine}: "${r.text}" · ${r.ms} · score ${(r.comparison.score * 100).toFixed(0)}%${r.error ? ` · ERROR ${r.error}` : ''}`),
+      ...runs.map((r) => `${r.engine}: "${r.text}" · ${r.ms} · score ${(r.comparison.score * 100).toFixed(0)}%${r.error ? ` · ${r.error}` : ''}`),
     ]
     await navigator.clipboard.writeText(lines.join('\n'))
     copied = true
     setTimeout(() => (copied = false), 2000)
   }
+
+  const statusText = $derived(
+    {
+      idle: 'Speech engine: not started',
+      loading: 'Speech engine: preparing in the background…',
+      ready: `Speech engine: ready${engine.loadMs ? ` (built in ${(engine.loadMs / 1000).toFixed(1)} s)` : ''}`,
+      failed: `Speech engine unavailable: ${engine.error}. You can still self-grade.`,
+    }[engine.status],
+  )
 </script>
 
 <h1>Speech lab</h1>
-<p class="muted small">A test bench for comparing speech engines on this phone. In real lessons, grading runs automatically after you speak. Record a sentence, run each engine, then tap "Copy report" and paste it to Claude.</p>
+<p class="muted small">Works like a lesson: tap the mic, speak, and grading starts when you stop talking.</p>
 
-{#if crash}
-  <p class="banner">The last GPU run crashed the page during: <strong>{crash.stage}</strong>. This is included in the report.</p>
+{#if lastCrash}
+  <p class="banner">
+    The last run crashed during: <strong>{lastCrash.stage}</strong>.
+    {#if engine.model === 'tiny'}Switched to the smaller model. <button class="link" onclick={resetEngineChoice}>Try base again</button>{/if}
+  </p>
 {/if}
+
+<p class="status small" class:ok={engine.status === 'ready'} class:warn={engine.status === 'loading'} class:bad={engine.status === 'failed'}>
+  {statusText}
+</p>
 
 <section class="card">
   <label class="small muted" for="lang">Language</label>
@@ -193,31 +207,12 @@
   <input id="expected" type="text" bind:value={expected} />
 </section>
 
-<button class="mic" class:live={isRecording} onclick={toggleRecord} disabled={!!busy}>
-  {isRecording ? '■ Stop' : recording ? '🎙️ Record again' : '🎙️ Record'}
+<button class="mic" class:live={phase === 'recording'} onclick={speakAndGrade} disabled={phase === 'grading'}>
+  {phase === 'recording' ? '● Listening… (tap to stop)' : phase === 'grading' ? 'Checking…' : '🎙️ Tap and speak'}
 </button>
-{#if audioUrl && !isRecording}
+{#if audioUrl && phase === 'idle'}
   <audio src={audioUrl} controls class="playback"></audio>
 {/if}
-
-<h2>Engines</h2>
-<section class="card">
-  <p class="small muted label">GPU lite: GPU encoder + small CPU decoder (tiny ≈ 45 MB, base ≈ 95 MB download)</p>
-  <div class="row">
-    {#each ['tiny', 'base'] as const as m (m)}
-      <button onclick={() => runGpu(m, 'lite')} disabled={!recording || !!busy || !gpuAvailable()}>
-        {busy === `gpu-${m}-lite` ? 'Working…' : `${m} lite`}
-      </button>
-    {/each}
-  </div>
-  <p class="small muted label">GPU full, for comparison (base full crashed on iPhone 15, so it's removed)</p>
-  <button class="block" onclick={() => runGpu('tiny', 'full')} disabled={!recording || !!busy || !gpuAvailable()}>
-    {busy === 'gpu-tiny-full' ? 'Working…' : 'tiny full'}
-  </button>
-  <button class="block" onclick={runWebSpeech} disabled={!!busy || !webSpeechAvailable()}>
-    {busy === 'webspeech' ? 'Listening… speak now' : 'Web Speech API (speak live)'}
-  </button>
-</section>
 
 {#each runs as r, i (i)}
   <section class="card">
@@ -239,16 +234,19 @@
   </section>
 {/each}
 
-{#if engineLog.length && busy}
-  <pre class="log">{engineLog.join('\n')}</pre>
-{/if}
+<h2>Compare</h2>
+<section class="card">
+  <button class="block" onclick={runWebSpeech} disabled={busyWebSpeech || phase !== 'idle' || !webSpeechAvailable()}>
+    {busyWebSpeech ? 'Listening… speak now' : 'Web Speech API (online, speak live)'}
+  </button>
+</section>
 
 <h2>Voices (text-to-speech fallback)</h2>
 <section class="card">
   {#if voices.length}
     <ul class="voices">
       {#each voices as v (v.voiceURI)}
-        <li><button onclick={() => speak(v)}>▶ {v.name} <span class="muted small">{v.lang}{v.localService ? '' : ' · network'}</span></button></li>
+        <li><button onclick={() => speak(v)}>▶ {v.name} <span class="muted small">{v.lang}</span></button></li>
       {/each}
     </ul>
   {:else}
@@ -274,14 +272,18 @@
   label:first-child {
     margin-top: 0;
   }
+  .status {
+    margin: 0 0 12px;
+  }
   .mic {
     width: 100%;
-    min-height: 88px;
+    min-height: 96px;
     font-size: 22px;
     border-radius: 24px;
     background: var(--accent);
     border-color: var(--accent);
     color: var(--accent-text);
+    margin-bottom: 12px;
   }
   .mic.live {
     background: var(--bad);
@@ -295,7 +297,7 @@
   }
   .playback {
     width: 100%;
-    margin-top: 12px;
+    margin-bottom: 12px;
   }
   .run-head {
     display: flex;
@@ -333,27 +335,15 @@
     justify-content: flex-start;
     font-weight: 500;
   }
-  .log {
-    font-size: 11px;
-    white-space: pre-wrap;
-    max-height: 160px;
-    overflow: auto;
-    background: var(--surface-2);
-    padding: 8px;
-    border-radius: 8px;
-  }
-  .clear,
-  .block + .block {
+  .clear {
     margin-top: 8px;
   }
-  .label {
-    margin: 12px 0 6px;
-  }
-  .label:first-of-type {
-    margin-top: 0;
-  }
-  .row + .small,
-  .small + .block {
-    margin-top: 8px;
+  button.link {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--accent);
+    text-decoration: underline;
   }
 </style>

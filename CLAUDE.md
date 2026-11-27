@@ -3,7 +3,7 @@
 Personal offline-first PWA for conversational language learning on an iPhone 15. Full spec: `SPEC.md`. Phases: `PLAN.md`. The original brief is in `language-app-prompt.md`.
 
 ## Status
-Phase: **1 done** (iPhone verified 2026-11-27). Next: self-host the base-lite model, preload/mic-session handling, then Phase 2. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
+Phase: **2 (content pipeline) in progress**. Phase 1 plus the speech groundwork are done. Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
 
 ## Learner
 Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Portuguese. Beginner Italian. Near-zero French, German, Dutch. Sessions run 10–20 min. Spanish = Latin American (neutral/Mexican), with Spain forms tagged `recognize`.
@@ -28,18 +28,19 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 ## Layout
 - `src/lib/db.ts`: Dexie schema, per-language profiles (`switchLanguage`, `resetLanguage`)
 - `src/lib/backup.ts`: JSON export (share sheet) and import (merge/replace)
-- `src/lib/speech/`: `gpu.ts` + `gpu.worker.ts` (transformers.js WebGPU, onnx-community/whisper-*; one model per worker, terminated on switch), `webspeech.ts`, `compare.ts` (word alignment)
-- `src/lib/audio/recorder.ts`: MediaRecorder wrapper (iOS gives audio/mp4)
+- `src/lib/speech/`: `engine.svelte.ts` (warmUp/transcribe/release, crash → tiny fallback) + `gpu.worker.ts` (transformers.js, models from `/models/`, ORT from `/ort/`), `webspeech.ts`, `compare.ts` (word alignment)
+- `src/lib/audio/mic.ts`: `MicSession` (one mic grant per speaking session, auto-stop on silence) + `decodeTo16kMono`
+- `src/lib/cleanup.ts`: one-time deletion of Phase 1 experiment caches
 - `src/screens/`: Home (language switcher), Progress, SpeechLab (Phase 1 spike), Settings
 - `languages/*.json`: one config per language. `packVersion: null` until a pack is built
-- `scripts/prepare-assets.mjs`: copies ONNX Runtime's JSPI and asyncify WASM builds into `public/ort/` (gitignored). The worker picks JSPI (17 MB) when `WebAssembly.Suspending` exists, else asyncify (27 MB)
+- `scripts/prepare-assets.mjs`: copies ORT JSPI and asyncify builds into `public/ort/`, and downloads the pinned Whisper lite files (base, plus tiny as fallback) into `public/models/`. Both are gitignored and run on every build
 - `tests/`: Vitest (fake-indexeddb)
 
 ## Run / deploy
 - Prereqs: Node 26 and ffmpeg 9 via Homebrew. Repo: https://github.com/lcarvalho0201/Charla
 - `npm install`, then `npm run dev`. That serves on the LAN with COOP/COEP headers, but the mic and service worker need HTTPS on the phone, so test on the phone via Netlify.
 - `npm test` · `npm run check` · `npm run build`
-- Deploy: push to `main` and Netlify runs `npm run build`. Auto-publishing must be enabled in Netlify (Deploys → Start auto publishing). Headers are in `netlify.toml`. Whisper models still come from Hugging Face on first use (self-hosting is TODO).
+- Deploy: push to `main` and Netlify runs `npm run build`. Auto-publishing must be enabled in Netlify (Deploys → Start auto publishing). Headers are in `netlify.toml`.
 
 ## Findings log
 - 2026-11-27, Mac headless Chromium, 5.6 s synthetic es-MX clip: base q5_1 transcribes in about 3.0 s ("más de espacio" for "más despacio"). tiny takes about 2.3 s and is noticeably worse. The grader should re-join split words (Phase 4).
@@ -48,3 +49,4 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - 2026-11-27, iPhone 15: GPU tiny (full) works. **GPU base (full) kills the page** while creating the session after `decoder_model_merged_q4.onnx` (124 MB: q4 leaves the embedding table in fp32). Added the "lite" variant: encoder fp16 on WebGPU plus decoder q8 (54 MB) on WASM. On the Mac, base lite = 0.44 s per sentence. Lab results now persist in localStorage across crashes.
 - 2026-11-27 lean pass: removed the whisper.cpp CPU engine (too slow on iOS, and its WASM memory never shrinks, so it inflated memory before GPU runs). The offline precache went from 3.6 MB to 0.77 MB. ORT is self-hosted. Audio is decoded straight to 16 kHz and transferred (not copied) to the worker. One worker per model.
 - 2026-11-27, **iPhone 15, 3.4 s Spanish clip:** base lite = 0.95 s transcribe, 97% (session build 5.5 s per launch). tiny lite = 2.3 s, 84%. tiny full = 0.97 s, 84%. JSPI is available on Safari 27.2, so the 17 MB runtime is used. **Base lite chosen.**
+- **Speaking-screen contract:** call `warmUp()` when a speaking screen or session opens (the GPU build runs in the background), `mic.record()` auto-stops on silence, `transcribe()` waits for the warm-up if needed and returns null if the engine is unavailable (→ self-grade), and `release()` plus `mic.close()` run on leave. Verified offline in headless Chromium: about 0.5 s from end of speech to grade.

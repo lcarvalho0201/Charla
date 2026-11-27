@@ -23,3 +23,9 @@
   for = "/ort/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000"
+
+# Whisper model files, pinned to exact upstream revisions (see scripts/prepare-assets.mjs).
+[[headers]]
+  for = "/models/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000"
