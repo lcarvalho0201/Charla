@@ -50,6 +50,23 @@ export class Recorder {
   }
 }
 
+/** Decode a recording to 16 kHz mono PCM, the input Whisper expects. */
+export async function decodeTo16kMono(blob: Blob): Promise<Float32Array> {
+  const ctx = new AudioContext()
+  try {
+    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
+    const frames = Math.ceil(decoded.duration * 16000)
+    const offline = new OfflineAudioContext(1, frames, 16000)
+    const src = offline.createBufferSource()
+    src.buffer = decoded
+    src.connect(offline.destination)
+    src.start()
+    return (await offline.startRendering()).getChannelData(0)
+  } finally {
+    ctx.close()
+  }
+}
+
 export function recordingToFile(rec: Recording): File {
   const ext = rec.mimeType.includes('webm') ? 'webm' : 'm4a'
   return new File([rec.blob], `recording.${ext}`, { type: rec.mimeType })

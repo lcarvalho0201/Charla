@@ -47,6 +47,12 @@ export default defineConfig({
             options: { cacheName: 'models', cacheableResponse: { statuses: [200] } },
           },
           {
+            // ONNX runtime for the GPU engine (27 MB): cached on first use rather than precached.
+            urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'runtime-wasm', cacheableResponse: { statuses: [200] } },
+          },
+          {
             // Language packs (Phase 2): versioned paths, so cache-first is safe.
             urlPattern: ({ url }) => url.pathname.startsWith('/packs/'),
             handler: 'CacheFirst',

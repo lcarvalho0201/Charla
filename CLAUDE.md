@@ -27,7 +27,7 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 ## Layout
 - `src/lib/db.ts`: Dexie schema, per-language profiles (`switchLanguage`, `resetLanguage`)
 - `src/lib/backup.ts`: JSON export (share sheet) and import (merge/replace)
-- `src/lib/speech/`: `whisper.ts` (Transcribe.js / whisper.cpp WASM), `webspeech.ts`, `compare.ts` (word alignment)
+- `src/lib/speech/`: `whisper.ts` (Transcribe.js / whisper.cpp WASM, CPU), `gpu.ts` + `gpu.worker.ts` (transformers.js WebGPU, onnx-community/whisper-*), `webspeech.ts`, `compare.ts` (word alignment)
 - `src/lib/audio/recorder.ts`: MediaRecorder wrapper (iOS gives audio/mp4)
 - `src/screens/`: Home (language switcher), Progress, SpeechLab (Phase 1 spike), Settings
 - `languages/*.json`: one config per language. `packVersion: null` until a pack is built
@@ -43,3 +43,5 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 
 ## Findings log
 - 2026-11-27, Mac headless Chromium, 5.6 s synthetic es-MX clip: base q5_1 transcribes in about 3.0 s ("más de espacio" for "más despacio"). tiny takes about 2.3 s and is noticeably worse. The grader should re-join split words (Phase 4).
+- 2026-11-27, **iPhone 15** (Safari 27.2, 4 threads, WebGPU available), 4.9 s Italian clip: CPU base = 100% accurate but **33 s**. CPU tiny = 83% in 15 s. Web Speech (online) is accurate and fast. Verdict: whisper.cpp on CPU is too slow on iOS.
+- 2026-11-27, Mac headless Chromium (Metal): **GPU base transcribes in 275 ms** (vs 3050 ms CPU), same accuracy. GPU tiny 653 ms. Awaiting the iPhone GPU numbers.

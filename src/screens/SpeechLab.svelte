@@ -2,12 +2,13 @@
   // Phase 1 spike (PLAN.md): measure on-device recognition on the real phone before building on it.
   import { onMount } from 'svelte'
   import { app } from '../lib/app-state.svelte'
-  import { Recorder, recordingToFile, type Recording } from '../lib/audio/recorder'
+  import { Recorder, decodeTo16kMono, recordingToFile, type Recording } from '../lib/audio/recorder'
   import { formatBytes, isStandalone, storageInfo, wasmSimdSupported } from '../lib/device'
   import { LANGUAGES, getLanguage } from '../lib/languages'
   import { compareWords, type Comparison } from '../lib/speech/compare'
   import { listenWithWebSpeech, webSpeechAvailable } from '../lib/speech/webspeech'
-  import { MODEL_FILES, modelCached, transcribeWithWhisper, whisperAvailable, type WhisperModel } from '../lib/speech/whisper'
+  import { gpuAvailable, terminateGpu, transcribeWithGpu, type GpuModel } from '../lib/speech/gpu'
+  import { MODEL_FILES, modelCached, transcribeWithWhisper, unloadWhisper, whisperAvailable, type WhisperModel } from '../lib/speech/whisper'
 
   interface Run {
     engine: string
@@ -83,6 +84,7 @@
 
   async function runWhisper(model: WhisperModel) {
     if (!recording) return
+    terminateGpu() // only one engine in memory at a time
     busy = `whisper-${model}`
     wasmLog = []
     try {
@@ -91,7 +93,7 @@
       })
       runs = [
         {
-          engine: `Whisper ${model}`,
+          engine: `Whisper CPU ${model}`,
           text: out.text,
           ms: `load ${Math.round(out.timing.loadMs)} ms · transcribe ${Math.round(out.timing.transcribeMs)} ms · audio ${Math.round(recording.durationMs)} ms`,
           comparison: compareWords(expected, out.text, lang.normalization.stripAccentsForGrading),
@@ -100,7 +102,33 @@
       ]
       cached = { ...cached, [model]: await modelCached(model) }
     } catch (e) {
-      runs = [{ engine: `Whisper ${model}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
+      runs = [{ engine: `Whisper CPU ${model}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
+    } finally {
+      busy = null
+    }
+  }
+
+  async function runGpu(model: GpuModel) {
+    if (!recording) return
+    unloadWhisper()
+    busy = `gpu-${model}`
+    wasmLog = []
+    try {
+      const pcm = await decodeTo16kMono(recording.blob)
+      const out = await transcribeWithGpu(pcm, model, lang.whisperLang, (m) => {
+        wasmLog = [...wasmLog.slice(-30), m]
+      })
+      runs = [
+        {
+          engine: `Whisper GPU ${model}`,
+          text: out.text,
+          ms: `load ${Math.round(out.loadMs)} ms · transcribe ${Math.round(out.transcribeMs)} ms · audio ${Math.round(recording.durationMs)} ms`,
+          comparison: compareWords(expected, out.text, lang.normalization.stripAccentsForGrading),
+        },
+        ...runs,
+      ]
+    } catch (e) {
+      runs = [{ engine: `Whisper GPU ${model}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
     } finally {
       busy = null
     }
@@ -152,7 +180,7 @@
 </script>
 
 <h1>Speech lab</h1>
-<p class="muted small">Test on-device speech recognition on this phone. Record a sentence, run each engine, then tap "Copy report" and paste it to Claude.</p>
+<p class="muted small">A test bench for comparing speech engines on this phone. In real lessons, grading runs automatically after you speak. Record a sentence, run each engine, then tap "Copy report" and paste it to Claude.</p>
 
 <section class="card">
   <label class="small muted" for="lang">Language</label>
@@ -173,10 +201,19 @@
 <h2>Engines</h2>
 <section class="card">
   {#if !whisper.ok}<p class="bad small">Whisper unavailable: {whisper.reason}</p>{/if}
+  <p class="small muted label">GPU (WebGPU): first run downloads the model (tiny ≈ 120 MB, base ≈ 200 MB)</p>
+  <div class="row">
+    {#each ['tiny', 'base'] as const as m (m)}
+      <button onclick={() => runGpu(m)} disabled={!recording || !!busy || !gpuAvailable()}>
+        {busy === `gpu-${m}` ? 'Working…' : `GPU ${m}`}
+      </button>
+    {/each}
+  </div>
+  <p class="small muted label">CPU (whisper.cpp)</p>
   <div class="row">
     {#each ['tiny', 'base'] as const as m (m)}
       <button onclick={() => runWhisper(m)} disabled={!recording || !!busy || !whisper.ok}>
-        {busy === `whisper-${m}` ? 'Working…' : `Whisper ${m}`}
+        {busy === `whisper-${m}` ? 'Working…' : `CPU ${m}`}
       </button>
     {/each}
   </div>
@@ -310,6 +347,12 @@
     background: var(--surface-2);
     padding: 8px;
     border-radius: 8px;
+  }
+  .label {
+    margin: 12px 0 6px;
+  }
+  .label:first-of-type {
+    margin-top: 0;
   }
   .row + .small,
   .small + .block {

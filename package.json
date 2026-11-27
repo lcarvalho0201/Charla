@@ -26,6 +26,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@huggingface/transformers": "^4.3.2",
     "@transcribe/shout": "^1.0.7",
     "@transcribe/transcriber": "^3.0.1",
     "dexie": "^4.4.7"
