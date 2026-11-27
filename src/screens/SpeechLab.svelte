@@ -7,7 +7,7 @@
   import { LANGUAGES, getLanguage } from '../lib/languages'
   import { compareWords, type Comparison } from '../lib/speech/compare'
   import { listenWithWebSpeech, webSpeechAvailable } from '../lib/speech/webspeech'
-  import { gpuAvailable, setTrace, takeCrashTrace, terminateGpu, transcribeWithGpu, type GpuModel } from '../lib/speech/gpu'
+  import { gpuAvailable, setTrace, takeCrashTrace, terminateGpu, transcribeWithGpu, type GpuModel, type GpuVariant } from '../lib/speech/gpu'
   import { MODEL_FILES, modelCached, transcribeWithWhisper, unloadWhisper, whisperAvailable, type WhisperModel } from '../lib/speech/whisper'
 
   interface Run {
@@ -25,7 +25,25 @@
   let audioUrl = $state<string | null>(null)
   let isRecording = $state(false)
   let busy = $state<string | null>(null)
-  let runs = $state<Run[]>([])
+  const RUNS_KEY = 'charla.lab.runs'
+  let runs = $state<Run[]>(loadRuns())
+
+  function loadRuns(): Run[] {
+    try {
+      return JSON.parse(localStorage.getItem(RUNS_KEY) ?? '[]')
+    } catch {
+      return []
+    }
+  }
+
+  // Saved on every change so results survive iOS killing the page.
+  $effect(() => {
+    try {
+      localStorage.setItem(RUNS_KEY, JSON.stringify(runs.slice(0, 20)))
+    } catch {
+      /* storage unavailable */
+    }
+  })
   let cached = $state<Record<WhisperModel, boolean>>({ tiny: false, base: false })
   let diag = $state<Record<string, string>>({})
   let voices = $state<SpeechSynthesisVoice[]>([])
@@ -48,6 +66,15 @@
     voices = all.filter((v) => v.lang.toLowerCase().startsWith(base))
   }
 
+  async function gpuSummary(): Promise<string> {
+    const gpu = (navigator as Navigator & { gpu?: GPU }).gpu
+    if (!gpu) return 'no'
+    const adapter = await gpu.requestAdapter().catch(() => null)
+    if (!adapter) return 'API present, no adapter'
+    const mb = (n: number) => `${Math.round(n / 1024 / 1024)} MB`
+    return `yes · shader-f16 ${adapter.features.has('shader-f16')} · maxBuffer ${mb(adapter.limits.maxBufferSize)} · maxStorageBinding ${mb(adapter.limits.maxStorageBufferBindingSize)}`
+  }
+
   onMount(async () => {
     const s = await storageInfo()
     diag = {
@@ -56,7 +83,7 @@
       SharedArrayBuffer: String(typeof SharedArrayBuffer !== 'undefined'),
       'WASM SIMD': String(wasmSimdSupported()),
       'CPU threads': String(navigator.hardwareConcurrency ?? '?'),
-      WebGPU: String('gpu' in navigator),
+      WebGPU: await gpuSummary(),
       'Web Speech API': String(webSpeechAvailable()),
       Online: String(navigator.onLine),
       'Storage used / quota': `${formatBytes(s.usage)} / ${formatBytes(s.quota)}`,
@@ -109,20 +136,20 @@
     }
   }
 
-  async function runGpu(model: GpuModel) {
+  async function runGpu(model: GpuModel, variant: GpuVariant) {
     if (!recording) return
     unloadWhisper()
-    busy = `gpu-${model}`
+    busy = `gpu-${model}-${variant}`
     wasmLog = []
     try {
-      setTrace(`decoding audio (gpu ${model})`)
+      setTrace(`decoding audio (gpu ${model}-${variant})`)
       const pcm = await decodeTo16kMono(recording.blob)
-      const out = await transcribeWithGpu(pcm, model, lang.whisperLang, (m) => {
+      const out = await transcribeWithGpu(pcm, model, variant, lang.whisperLang, (m) => {
         wasmLog = [...wasmLog.slice(-30), m]
       })
       runs = [
         {
-          engine: `Whisper GPU ${model}`,
+          engine: `Whisper GPU ${model} ${variant}`,
           text: out.text,
           ms: `load ${Math.round(out.loadMs)} ms · transcribe ${Math.round(out.transcribeMs)} ms · audio ${Math.round(recording.durationMs)} ms`,
           comparison: compareWords(expected, out.text, lang.normalization.stripAccentsForGrading),
@@ -131,7 +158,7 @@
       ]
     } catch (e) {
       setTrace(null)
-      runs = [{ engine: `Whisper GPU ${model}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
+      runs = [{ engine: `Whisper GPU ${model} ${variant}`, text: '', ms: '', comparison: { score: 0, words: [] }, error: String((e as Error).message ?? e) }, ...runs]
     } finally {
       busy = null
     }
@@ -209,11 +236,19 @@
 <h2>Engines</h2>
 <section class="card">
   {#if !whisper.ok}<p class="bad small">Whisper unavailable: {whisper.reason}</p>{/if}
-  <p class="small muted label">GPU (WebGPU): first run downloads the model (tiny ≈ 120 MB, base ≈ 200 MB)</p>
+  <p class="small muted label">GPU lite: GPU encoder + small CPU decoder (tiny ≈ 45 MB, base ≈ 95 MB download)</p>
   <div class="row">
     {#each ['tiny', 'base'] as const as m (m)}
-      <button onclick={() => runGpu(m)} disabled={!recording || !!busy || !gpuAvailable()}>
-        {busy === `gpu-${m}` ? 'Working…' : `GPU ${m}`}
+      <button onclick={() => runGpu(m, 'lite')} disabled={!recording || !!busy || !gpuAvailable()}>
+        {busy === `gpu-${m}-lite` ? 'Working…' : `${m} lite`}
+      </button>
+    {/each}
+  </div>
+  <p class="small muted label">GPU full (base crashed on iPhone 15)</p>
+  <div class="row">
+    {#each ['tiny', 'base'] as const as m (m)}
+      <button onclick={() => runGpu(m, 'full')} disabled={!recording || !!busy || !gpuAvailable()}>
+        {busy === `gpu-${m}-full` ? 'Working…' : `${m} full`}
       </button>
     {/each}
   </div>
@@ -279,6 +314,7 @@
 </section>
 
 <button class="primary block" onclick={copyReport}>{copied ? 'Copied ✓' : 'Copy report'}</button>
+{#if runs.length}<button class="block clear" onclick={() => (runs = [])}>Clear results</button>{/if}
 
 <style>
   label {
@@ -355,6 +391,9 @@
     background: var(--surface-2);
     padding: 8px;
     border-radius: 8px;
+  }
+  .clear {
+    margin-top: 8px;
   }
   .label {
     margin: 12px 0 6px;

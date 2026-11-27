@@ -8,8 +8,12 @@ import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@hugging
 if (env.backends.onnx?.wasm) env.backends.onnx.wasm.numThreads = 1
 
 export type GpuRequest =
-  | { type: 'load'; model: 'tiny' | 'base' }
+  | { type: 'load'; model: 'tiny' | 'base'; variant: GpuVariant }
   | { type: 'transcribe'; audio: Float32Array; lang: string }
+
+// full: encoder fp32 + decoder q4, both on the GPU (crashed iOS for base: the q4 decoder is 124 MB).
+// lite: encoder fp16 on the GPU (fp32 if shader-f16 is missing) + 8-bit decoder on the CPU, about half the memory.
+export type GpuVariant = 'full' | 'lite'
 
 export type GpuResponse =
   | { type: 'progress'; message: string }
@@ -21,31 +25,46 @@ export type GpuResponse =
 let asr: AutomaticSpeechRecognitionPipeline | null = null
 let loadedModel: string | null = null
 
+async function hasShaderF16(): Promise<boolean> {
+  const adapter = await (navigator as Navigator & { gpu?: GPU }).gpu?.requestAdapter()
+  return !!adapter?.features.has('shader-f16')
+}
+
+async function modelOptions(variant: GpuVariant) {
+  if (variant === 'full') {
+    return { device: 'webgpu', dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' } } as const
+  }
+  return {
+    device: { encoder_model: 'webgpu', decoder_model_merged: 'wasm' },
+    dtype: { encoder_model: (await hasShaderF16()) ? 'fp16' : 'fp32', decoder_model_merged: 'q8' },
+  } as const
+}
+
 const post = (m: GpuResponse) => self.postMessage(m)
 
 self.onmessage = async (e: MessageEvent<GpuRequest>) => {
   const msg = e.data
   try {
     if (msg.type === 'load') {
-      if (loadedModel === msg.model && asr) return post({ type: 'loaded', ms: 0 })
+      const key = `${msg.model}-${msg.variant}`
+      if (loadedModel === key && asr) return post({ type: 'loaded', ms: 0 })
       await asr?.dispose()
       asr = null
       const t0 = performance.now()
-      post({ type: 'stage', stage: `load ${msg.model}: downloading / reading cache` })
+      post({ type: 'stage', stage: `load ${key}: downloading / reading cache` })
       let lastFile = ''
       asr = (await pipeline('automatic-speech-recognition', `onnx-community/whisper-${msg.model}`, {
-        device: 'webgpu',
-        dtype: { encoder_model: 'fp32', decoder_model_merged: 'q4' },
+        ...(await modelOptions(msg.variant)),
         progress_callback: (p: { status: string; file?: string; progress?: number }) => {
           if (p.status === 'progress' && p.file) post({ type: 'progress', message: `${p.file} ${Math.round(p.progress ?? 0)}%` })
           if (p.file && p.file !== lastFile) {
             lastFile = p.file
-            post({ type: 'stage', stage: `load ${msg.model}: ${p.file}` })
+            post({ type: 'stage', stage: `load ${key}: ${p.file}` })
           }
-          if (p.status === 'done' && p.file?.endsWith('.onnx')) post({ type: 'stage', stage: `load ${msg.model}: creating GPU session after ${p.file}` })
+          if (p.status === 'done' && p.file?.endsWith('.onnx')) post({ type: 'stage', stage: `load ${key}: creating session after ${p.file}` })
         },
       })) as AutomaticSpeechRecognitionPipeline
-      loadedModel = msg.model
+      loadedModel = key
       post({ type: 'loaded', ms: performance.now() - t0 })
     } else if (msg.type === 'transcribe') {
       if (!asr) throw new Error('Model not loaded')

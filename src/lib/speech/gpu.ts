@@ -1,5 +1,7 @@
 // Main-thread client for gpu.worker.ts.
-import type { GpuRequest, GpuResponse } from './gpu.worker'
+import type { GpuRequest, GpuResponse, GpuVariant } from './gpu.worker'
+
+export type { GpuVariant }
 
 export type GpuModel = 'tiny' | 'base'
 
@@ -56,11 +58,12 @@ export function gpuAvailable(): boolean {
 export async function transcribeWithGpu(
   audio: Float32Array,
   model: GpuModel,
+  variant: GpuVariant,
   lang: string,
   onProgress?: (m: string) => void,
 ): Promise<{ text: string; loadMs: number; transcribeMs: number }> {
-  setTrace(`starting worker (${model})`)
-  const loaded = await request({ type: 'load', model }, onProgress)
+  setTrace(`starting worker (${model}-${variant})`)
+  const loaded = await request({ type: 'load', model, variant }, onProgress)
   const result = await request({ type: 'transcribe', audio, lang })
   setTrace(null)
   if (loaded.type !== 'loaded' || result.type !== 'result') throw new Error('Unexpected worker reply')
