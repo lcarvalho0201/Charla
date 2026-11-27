@@ -18,6 +18,7 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - Language-specific data lives only in `languages/<code>.json` and `public/packs/<code>/<version>/`. App code must stay language-agnostic.
 
 ## Working rules
+- **Lean speech code:** after any change to speech/audio code, review it for memory bloat (duplicate buffers, copies instead of transfers, engines left loaded, unused variants or assets) and streamline before committing.
 - Commit after each working step. Keep this file updated (architecture, decisions, run/deploy).
 - Tests are required for adaptive/scheduling/grading logic (Vitest) and pipeline output validation (pytest + JSON Schemas in `/schemas`).
 - Every content item and audio file carries a `source` with a licence. Record sources in `SOURCES.md`. No commercial course content. No scraping against a site's terms.
@@ -27,22 +28,22 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 ## Layout
 - `src/lib/db.ts`: Dexie schema, per-language profiles (`switchLanguage`, `resetLanguage`)
 - `src/lib/backup.ts`: JSON export (share sheet) and import (merge/replace)
-- `src/lib/speech/`: `whisper.ts` (Transcribe.js / whisper.cpp WASM, CPU), `gpu.ts` + `gpu.worker.ts` (transformers.js WebGPU, onnx-community/whisper-*), `webspeech.ts`, `compare.ts` (word alignment)
+- `src/lib/speech/`: `gpu.ts` + `gpu.worker.ts` (transformers.js WebGPU, onnx-community/whisper-*; one model per worker, terminated on switch), `webspeech.ts`, `compare.ts` (word alignment)
 - `src/lib/audio/recorder.ts`: MediaRecorder wrapper (iOS gives audio/mp4)
 - `src/screens/`: Home (language switcher), Progress, SpeechLab (Phase 1 spike), Settings
 - `languages/*.json`: one config per language. `packVersion: null` until a pack is built
-- `scripts/prepare-assets.mjs`: copies the whisper.cpp WASM into `public/vendor/` and (with `--models`) downloads the ggml q5_1 models into `public/models/`. Both are gitignored
+- `scripts/prepare-assets.mjs`: copies ONNX Runtime's JSPI and asyncify WASM builds into `public/ort/` (gitignored). The worker picks JSPI (17 MB) when `WebAssembly.Suspending` exists, else asyncify (27 MB)
 - `tests/`: Vitest (fake-indexeddb)
 
 ## Run / deploy
 - Prereqs: Node 26 and ffmpeg 9 via Homebrew. Repo: https://github.com/lcarvalho0201/Charla
-- `npm install`, then `npm run models` once (about 90 MB), then `npm run dev`. That serves on the LAN with COOP/COEP headers, but the mic and service worker need HTTPS on the phone, so test on the phone via Netlify.
+- `npm install`, then `npm run dev`. That serves on the LAN with COOP/COEP headers, but the mic and service worker need HTTPS on the phone, so test on the phone via Netlify.
 - `npm test` · `npm run check` · `npm run build`
-- Deploy: push to `main` and Netlify builds with `npm run build:deploy` (downloads the models from Hugging Face at build time). Headers are in `netlify.toml`.
-- Gotcha: the whisper.cpp WASM must be imported by a runtime URL (see `whisper.ts`), not bundled. It spawns pthread workers from its own URL.
+- Deploy: push to `main` and Netlify runs `npm run build`. Auto-publishing must be enabled in Netlify (Deploys → Start auto publishing). Headers are in `netlify.toml`. Whisper models still come from Hugging Face on first use (self-hosting is TODO).
 
 ## Findings log
 - 2026-11-27, Mac headless Chromium, 5.6 s synthetic es-MX clip: base q5_1 transcribes in about 3.0 s ("más de espacio" for "más despacio"). tiny takes about 2.3 s and is noticeably worse. The grader should re-join split words (Phase 4).
 - 2026-11-27, **iPhone 15** (Safari 27.2, 4 threads, WebGPU available), 4.9 s Italian clip: CPU base = 100% accurate but **33 s**. CPU tiny = 83% in 15 s. Web Speech (online) is accurate and fast. Verdict: whisper.cpp on CPU is too slow on iOS.
 - 2026-11-27, Mac headless Chromium (Metal): **GPU base transcribes in 275 ms** (vs 3050 ms CPU), same accuracy. GPU tiny 653 ms. Awaiting the iPhone GPU numbers.
 - 2026-11-27, iPhone 15: GPU tiny (full) works. **GPU base (full) kills the page** while creating the session after `decoder_model_merged_q4.onnx` (124 MB: q4 leaves the embedding table in fp32). Added the "lite" variant: encoder fp16 on WebGPU plus decoder q8 (54 MB) on WASM. On the Mac, base lite = 0.44 s per sentence. Lab results now persist in localStorage across crashes.
+- 2026-11-27 lean pass: removed the whisper.cpp CPU engine (too slow on iOS, and its WASM memory never shrinks, so it inflated memory before GPU runs). The offline precache went from 3.6 MB to 0.77 MB. ORT is self-hosted. Audio is decoded straight to 16 kHz and transferred (not copied) to the worker. One worker per model.

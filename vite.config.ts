@@ -17,7 +17,7 @@ export default defineConfig({
     svelte(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icons/*.png', 'vendor/shout/*.js'],
+      includeAssets: ['icons/*.png'],
       manifest: {
         name: 'Charla',
         short_name: 'Charla',
@@ -36,21 +36,15 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,webmanifest}'],
-        globIgnores: ['models/**', 'packs/**'],
+        globIgnores: ['ort/**', 'packs/**'],
         maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
         navigateFallback: '/index.html',
         runtimeCaching: [
           {
-            // Whisper models: downloaded once on demand, then served from cache forever (offline).
-            urlPattern: ({ url }) => url.pathname.startsWith('/models/'),
+            // ONNX Runtime for the GPU engine: only the build this device uses is fetched, on first use.
+            urlPattern: ({ url }) => url.pathname.startsWith('/ort/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'models', cacheableResponse: { statuses: [200] } },
-          },
-          {
-            // ONNX runtime for the GPU engine (27 MB): cached on first use rather than precached.
-            urlPattern: ({ url }) => url.pathname.endsWith('.wasm'),
-            handler: 'CacheFirst',
-            options: { cacheName: 'runtime-wasm', cacheableResponse: { statuses: [200] } },
+            options: { cacheName: 'ort', cacheableResponse: { statuses: [200] } },
           },
           {
             // Language packs (Phase 2): versioned paths, so cache-first is safe.

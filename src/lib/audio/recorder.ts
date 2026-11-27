@@ -50,24 +50,18 @@ export class Recorder {
   }
 }
 
-/** Decode a recording to 16 kHz mono PCM, the input Whisper expects. */
+/**
+ * Decode a recording to 16 kHz mono PCM, the input Whisper expects.
+ * decodeAudioData resamples to its context's rate, so a 16 kHz OfflineAudioContext decodes straight to
+ * the target rate: no 48 kHz intermediate buffer, no render pass, no live AudioContext.
+ */
 export async function decodeTo16kMono(blob: Blob): Promise<Float32Array> {
-  const ctx = new AudioContext()
-  try {
-    const decoded = await ctx.decodeAudioData(await blob.arrayBuffer())
-    const frames = Math.ceil(decoded.duration * 16000)
-    const offline = new OfflineAudioContext(1, frames, 16000)
-    const src = offline.createBufferSource()
-    src.buffer = decoded
-    src.connect(offline.destination)
-    src.start()
-    return (await offline.startRendering()).getChannelData(0)
-  } finally {
-    ctx.close()
+  const decoded = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await blob.arrayBuffer())
+  if (decoded.numberOfChannels === 1) return decoded.getChannelData(0)
+  const mono = new Float32Array(decoded.length)
+  for (let c = 0; c < decoded.numberOfChannels; c++) {
+    const ch = decoded.getChannelData(c)
+    for (let i = 0; i < mono.length; i++) mono[i] += ch[i] / decoded.numberOfChannels
   }
-}
-
-export function recordingToFile(rec: Recording): File {
-  const ext = rec.mimeType.includes('webm') ? 'webm' : 'm4a'
-  return new File([rec.blob], `recording.${ext}`, { type: rec.mimeType })
+  return mono
 }

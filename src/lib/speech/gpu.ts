@@ -1,16 +1,10 @@
-// Main-thread client for gpu.worker.ts.
-import type { GpuRequest, GpuResponse, GpuVariant } from './gpu.worker'
+// Main-thread client for gpu.worker.ts. Keeps at most one worker (and so one model) alive.
+import type { GpuModel, GpuRequest, GpuResponse, GpuVariant } from './gpu.worker'
 
-export type { GpuVariant }
-
-export type GpuModel = 'tiny' | 'base'
+export type { GpuModel, GpuVariant }
 
 let worker: Worker | null = null
-
-function getWorker(): Worker {
-  worker ??= new Worker(new URL('./gpu.worker.ts', import.meta.url), { type: 'module' })
-  return worker
-}
+let loadedKey: string | null = null
 
 // Breadcrumbs that survive a page reload: when iOS kills the page (usually memory),
 // the next visit can report the last stage reached.
@@ -36,8 +30,7 @@ export function takeCrashTrace(): { stage: string; at: string } | null {
   }
 }
 
-function request(msg: GpuRequest, onProgress?: (m: string) => void): Promise<GpuResponse> {
-  const w = getWorker()
+function request(w: Worker, msg: GpuRequest, transfer: Transferable[] = [], onProgress?: (m: string) => void): Promise<GpuResponse> {
   return new Promise((resolve, reject) => {
     w.onmessage = (e: MessageEvent<GpuResponse>) => {
       const r = e.data
@@ -47,7 +40,7 @@ function request(msg: GpuRequest, onProgress?: (m: string) => void): Promise<Gpu
       else resolve(r)
     }
     w.onerror = (e) => reject(new Error(e.message || 'GPU worker crashed'))
-    w.postMessage(msg)
+    w.postMessage(msg, transfer)
   })
 }
 
@@ -55,24 +48,40 @@ export function gpuAvailable(): boolean {
   return 'gpu' in navigator
 }
 
+/**
+ * Transcribe 16 kHz mono PCM. `audio` is transferred to the worker (not copied),
+ * so the caller must not use it afterwards.
+ */
 export async function transcribeWithGpu(
   audio: Float32Array,
   model: GpuModel,
   variant: GpuVariant,
   lang: string,
   onProgress?: (m: string) => void,
-): Promise<{ text: string; loadMs: number; transcribeMs: number }> {
-  setTrace(`starting worker (${model}-${variant})`)
-  const loaded = await request({ type: 'load', model, variant }, onProgress)
-  const result = await request({ type: 'transcribe', audio, lang })
+): Promise<{ text: string; loadMs: number; transcribeMs: number; runtime?: string }> {
+  const key = `${model}-${variant}`
+  let loadMs = 0
+  let runtime: string | undefined
+  if (loadedKey !== key || !worker) {
+    terminateGpu() // free the previous model completely before loading another
+    worker = new Worker(new URL('./gpu.worker.ts', import.meta.url), { type: 'module' })
+    setTrace(`starting worker (${key})`)
+    const loaded = await request(worker, { type: 'load', model, variant }, [], onProgress)
+    if (loaded.type !== 'loaded') throw new Error('Unexpected worker reply')
+    loadedKey = key
+    loadMs = loaded.ms
+    runtime = loaded.runtime
+  }
+  const result = await request(worker, { type: 'transcribe', audio, lang }, [audio.buffer])
   setTrace(null)
-  if (loaded.type !== 'loaded' || result.type !== 'result') throw new Error('Unexpected worker reply')
-  return { text: result.text, loadMs: loaded.ms, transcribeMs: result.ms }
+  if (result.type !== 'result') throw new Error('Unexpected worker reply')
+  return { text: result.text, loadMs, transcribeMs: result.ms, runtime }
 }
 
-/** Frees GPU memory (e.g. before switching to the CPU engine). */
+/** Frees all GPU and WASM memory held by the engine. */
 export function terminateGpu(): void {
   setTrace(null)
   worker?.terminate()
   worker = null
+  loadedKey = null
 }

@@ -1,11 +1,11 @@
 [build]
-  command = "npm run build:deploy"
+  command = "npm run build"
   publish = "dist"
 
 [build.environment]
   NODE_VERSION = "24"
 
-# Cross-origin isolation: required for SharedArrayBuffer, which whisper.cpp WASM threads need.
+# Cross-origin isolation: lets ONNX Runtime use SharedArrayBuffer if we ever re-enable WASM threads.
 [[headers]]
   for = "/*"
   [headers.values]
@@ -20,6 +20,6 @@
     Cache-Control = "no-cache"
 
 [[headers]]
-  for = "/models/*"
+  for = "/ort/*"
   [headers.values]
-    Cache-Control = "public, max-age=31536000, immutable"
+    Cache-Control = "public, max-age=31536000"

@@ -5,10 +5,9 @@
   "type": "module",
   "scripts": {
     "prepare-assets": "node scripts/prepare-assets.mjs",
-    "models": "node scripts/prepare-assets.mjs --models",
     "dev": "npm run prepare-assets && vite --host",
     "build": "npm run prepare-assets && vite build",
-    "build:deploy": "node scripts/prepare-assets.mjs --models && vite build",
+    "build:deploy": "npm run build",
     "preview": "vite preview --host",
     "test": "vitest run",
     "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json"
@@ -27,8 +26,6 @@
   },
   "dependencies": {
     "@huggingface/transformers": "^4.3.2",
-    "@transcribe/shout": "^1.0.7",
-    "@transcribe/transcriber": "^3.0.1",
     "dexie": "^4.4.7"
   }
 }

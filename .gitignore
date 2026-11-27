@@ -27,7 +27,6 @@ pipeline/raw/
 pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-public/models/
-public/vendor/
+public/ort/
 *report*.rtf
 *report*.txt
