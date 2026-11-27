@@ -29,3 +29,5 @@ yarn-debug.log*
 yarn-error.log*
 public/models/
 public/vendor/
+*report*.rtf
+*report*.txt
