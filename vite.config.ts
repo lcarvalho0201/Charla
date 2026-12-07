@@ -47,6 +47,12 @@ export default defineConfig({
             options: { cacheName: 'ort', cacheableResponse: { statuses: [200] } },
           },
           {
+            // Whisper model files: filled on first use or by downloadEngine(). Name must match engine.svelte.ts.
+            urlPattern: ({ url }) => url.pathname.startsWith('/models/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'whisper', cacheableResponse: { statuses: [200] } },
+          },
+          {
             // Language packs: versioned paths, so cache-first is safe. installPack() fills this cache.
             // rangeRequests: iOS Safari fetches <audio> with Range headers and needs 206 replies.
             urlPattern: ({ url }) => url.pathname.startsWith('/packs/'),

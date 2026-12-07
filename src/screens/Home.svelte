@@ -3,6 +3,7 @@
   import { formatBytes } from '../lib/device'
   import { LANGUAGES, getLanguage } from '../lib/languages'
   import { fetchManifest, installPack, isInstalled, removePack, type Manifest } from '../lib/pack'
+  import { downloadEngine, engineOffline } from '../lib/speech/engine.svelte'
   import Library from './Library.svelte'
 
   const active = $derived(getLanguage(app.settings?.activeLang ?? ''))
@@ -13,6 +14,25 @@
   let progress = $state<number | null>(null)
   let packError = $state('')
   let browsing = $state(false)
+  // Speech engine (shared by all languages): stored for offline use alongside a pack.
+  let engineReady = $state(false)
+  let engineBusy = $state(false)
+  let engineError = $state('')
+
+  engineOffline().then((v) => (engineReady = v))
+
+  async function getEngine() {
+    engineBusy = true
+    engineError = ''
+    try {
+      await downloadEngine()
+      engineReady = true
+    } catch (e) {
+      engineError = `Speech engine download failed: ${(e as Error).message}. Try again on Wi-Fi.`
+    } finally {
+      engineBusy = false
+    }
+  }
 
   // Re-check the pack whenever the active language changes.
   $effect(() => {
@@ -36,6 +56,7 @@
     try {
       await installPack(active.code, active.packVersion, (done, total) => (progress = done / total))
       installed = true
+      if (!engineReady) await getEngine()
     } catch (e) {
       packError = `Download failed: ${(e as Error).message}. Try again on Wi-Fi.`
     } finally {
@@ -98,6 +119,17 @@
         <button class="primary block" onclick={download}>Download for offline use</button>
       {/if}
     </section>
+    <section class="card engine">
+      <span class="small">🎙 Offline speech grading</span>
+      {#if engineReady}
+        <span class="small ok">✓ On this phone</span>
+      {:else if engineBusy}
+        <span class="small muted">Downloading… (about 105 MB)</span>
+      {:else}
+        <button onclick={getEngine}>Download (105 MB)</button>
+      {/if}
+      {#if engineError}<p class="small bad">{engineError}</p>{/if}
+    </section>
     <p class="small muted">Lessons start in Phase 3. For now, browse the pack and try the Speech lab.</p>
   {:else}
     <p class="banner">The {active.name} content pack hasn't been built yet. Lessons arrive in Phases 2–3. For now, try the Speech lab.</p>
@@ -128,6 +160,17 @@
 {/if}
 
 <style>
+  .engine {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .engine p {
+    flex-basis: 100%;
+    margin: 0;
+  }
   .pack-head {
     display: flex;
     justify-content: space-between;

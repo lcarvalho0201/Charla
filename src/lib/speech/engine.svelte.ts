@@ -2,7 +2,8 @@
 // Speaking screens call warmUp() when they open, so the ~5 s GPU build happens in the background
 // while the learner reads or listens; transcribe() waits for it if needed. release() frees everything.
 // If base ever crashes the page, the next launch falls back to tiny automatically.
-import type { GpuModel, GpuRequest, GpuResponse } from './gpu.worker'
+import { engineUrls, type GpuModel } from './files'
+import type { GpuRequest, GpuResponse } from './gpu.worker'
 
 export type EngineStatus = 'idle' | 'loading' | 'ready' | 'failed'
 
@@ -141,4 +142,28 @@ export function resetEngineChoice(): void {
   store(MODEL_KEY, null)
   release()
   engine.model = 'base'
+}
+
+/** True when every file the current model needs is stored on the device (works in airplane mode). */
+export async function engineOffline(): Promise<boolean> {
+  if (!('caches' in window)) return false
+  const hits = await Promise.all(engineUrls(engine.model).map((u) => caches.match(u)))
+  return hits.every(Boolean)
+}
+
+/**
+ * Store the current model and the runtime this device uses (about 105 MB for base) in the same caches
+ * the service worker serves them from. Files go straight from network to cache, never through JS memory.
+ */
+export async function downloadEngine(): Promise<void> {
+  const urls = engineUrls(engine.model)
+  const into = async (name: string, prefix: string) => {
+    const cache = await caches.open(name)
+    const missing = []
+    for (const u of urls.filter((u) => u.startsWith(prefix))) if (!(await cache.match(u))) missing.push(u)
+    await cache.addAll(missing)
+  }
+  // Cache names must match the service worker routes in vite.config.ts.
+  await into('whisper', '/models/')
+  await into('ort', '/ort/')
 }

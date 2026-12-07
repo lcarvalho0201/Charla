@@ -179,7 +179,9 @@
       idle: 'Speech engine: not started',
       loading: 'Speech engine: preparing in the background…',
       ready: `Speech engine: ready${engine.loadMs ? ` (built in ${(engine.loadMs / 1000).toFixed(1)} s)` : ''}`,
-      failed: `Speech engine unavailable: ${engine.error}. You can still self-grade.`,
+      failed: navigator.onLine
+        ? `Speech engine unavailable: ${engine.error}. You can still self-grade.`
+        : 'Speech engine not on this phone yet. Connect once and tap Download under Offline speech grading on the Learn tab.',
     }[engine.status],
   )
 </script>

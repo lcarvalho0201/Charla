@@ -5,8 +5,9 @@
 // "Lite" configuration (chosen after iPhone 15 tests): fp16 encoder on the GPU + 8-bit decoder on one
 // CPU thread. base: 0.95 s per sentence on the phone; the all-GPU q4 decoder (124 MB) crashed iOS.
 import { env, pipeline, type AutomaticSpeechRecognitionPipeline } from '@huggingface/transformers'
+import { ortFile, ortRuntime, type GpuModel } from './files'
 
-export type GpuModel = 'base' | 'tiny'
+export type { GpuModel }
 
 export type GpuRequest =
   | { type: 'load'; model: GpuModel }
@@ -19,17 +20,19 @@ export type GpuResponse =
   | { type: 'error'; message: string }
 
 // Everything comes from our own origin: ONNX Runtime from /ort/, models from /models/<id>/.
-// The JSPI runtime is 17 MB vs 27 MB for asyncify, so prefer it where supported.
-const runtime = 'Suspending' in WebAssembly ? 'jspi' : 'asyncify'
+// The service worker caches both (see vite.config.ts), so transformers.js's own cache is off:
+// it would store a second copy of every model file.
+const runtime = ortRuntime()
 const onnx = env.backends.onnx
 if (onnx?.wasm) {
   onnx.wasm.wasmPaths = {
-    mjs: `/ort/ort-wasm-simd-threaded.${runtime}.mjs`,
-    wasm: `/ort/ort-wasm-simd-threaded.${runtime}.wasm`,
+    mjs: `/ort/${ortFile(runtime, 'mjs')}`,
+    wasm: `/ort/${ortFile(runtime, 'wasm')}`,
   }
   onnx.wasm.numThreads = 1 // the GPU does the heavy work; avoids a large shared-memory reservation
 }
 env.allowRemoteModels = false
+env.useBrowserCache = false
 env.allowLocalModels = true
 env.localModelPath = '/models/'
 
