@@ -51,6 +51,8 @@
   let shownAt = performance.now()
 
   const node = $derived(dialogue?.nodes[nodeId])
+  // Only worth saying when it's a real role ("Customer"), not just "You".
+  const learnerRole = $derived(dialogue && !/^you$/i.test(dialogue.roles.learner) ? dialogue.roles.learner : '')
 
   onMount(async () => {
     ui.immersive = true
@@ -185,7 +187,7 @@
 {/if}
 
 {#if dialogue}
-  <p class="small muted">{dialogue.setting}{/^you$/i.test(dialogue.roles.learner) ? '' : ` You are: ${dialogue.roles.learner}.`}</p>
+  <p class="small muted">{dialogue.setting}{learnerRole ? ` You are: ${learnerRole}.` : ''}</p>
 
   <ol class="chat">
     {#each turns as t, i (i)}
