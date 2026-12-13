@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
-  import { app, refresh } from './lib/app-state.svelte'
+  import { app, refresh, ui } from './lib/app-state.svelte'
   import { cleanupStaleStorage } from './lib/cleanup'
   import { requestPersistence } from './lib/device'
   import Home from './screens/Home.svelte'
@@ -45,6 +45,7 @@
   {/if}
 </main>
 
+{#if !ui.immersive}
 <nav>
   {#each tabs as t (t.id)}
     <button class:active={tab === t.id} onclick={() => go(t.id)} aria-current={tab === t.id ? 'page' : undefined}>
@@ -53,6 +54,7 @@
     </button>
   {/each}
 </nav>
+{/if}
 
 <style>
   nav {

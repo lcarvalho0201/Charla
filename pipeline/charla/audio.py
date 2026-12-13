@@ -59,6 +59,9 @@ class AudioCache:
 
     def native(self, clips: list[tuple[str, str]], workers: int = 4) -> dict[str, tuple[str, int]]:
         """[(audio id, download url)] -> {audio id: (hash, durationMs)}. Polite: a few parallel requests."""
+        todo = sum(1 for aid, _ in clips if not self.path(short_hash('tatoeba-audio', aid)).exists())
+        print(f'audio: {len(clips) - todo} native clips cached, {todo} to download', flush=True)
+        done = [0]
 
         def one(clip: tuple[str, str]):
             aid, url = clip
@@ -71,9 +74,13 @@ class AudioCache:
                             tmp.write(r.read())
                             tmp.flush()
                             _encode(Path(tmp.name), self.path(h))
+                        done[0] += 1
+                        if done[0] % 25 == 0 or done[0] == todo:
+                            print(f'audio: downloaded {done[0]}/{todo}', flush=True)
                         break
                     except Exception:
                         if attempt == 2:
+                            print(f'audio: gave up on {url}', flush=True)
                             return aid, None
                         time.sleep(2 * (attempt + 1))
             return aid, self._finish(h)

@@ -2,18 +2,34 @@
   import { activeProfile, app, selectLanguage } from '../lib/app-state.svelte'
   import { formatBytes } from '../lib/device'
   import { LANGUAGES, getLanguage } from '../lib/languages'
-  import { fetchManifest, installPack, isInstalled, removePack, type Manifest } from '../lib/pack'
+  import { fetchManifest, installPack, installedVersions, isInstalled, loadPack, removePack, type Manifest, type Unit } from '../lib/pack'
   import { downloadEngine, engineOffline } from '../lib/speech/engine.svelte'
   import Library from './Library.svelte'
+  import Session from './Session.svelte'
 
   const active = $derived(getLanguage(app.settings?.activeLang ?? ''))
   const profile = $derived(activeProfile())
 
   let manifest = $state<Manifest | null>(null)
   let installed = $state(false)
+  let olderVersion = $state<string | null>(null) // an earlier pack is on the phone: offer an update
   let progress = $state<number | null>(null)
   let packError = $state('')
   let browsing = $state(false)
+  let units = $state<Unit[]>([])
+  let sessionUnit = $state<string | null>(null)
+
+  // Lesson list, once the pack is on the phone.
+  $effect(() => {
+    const lang = active
+    units = []
+    if (!installed || !lang?.packVersion) return
+    loadPack(lang.code, lang.packVersion).then((p) => (units = p.units), () => {})
+  })
+
+  const sessionsDone = (id: string) => profile?.unitSessions?.[id] ?? 0
+  // Next up: the first unit with the fewest completed sessions.
+  const nextUnit = $derived(units.reduce<Unit | null>((best, u) => (!best || sessionsDone(u.id) < sessionsDone(best.id) ? u : best), null))
   // Speech engine (shared by all languages): stored for offline use alongside a pack.
   let engineReady = $state(false)
   let engineBusy = $state(false)
@@ -41,9 +57,12 @@
     installed = false
     packError = ''
     browsing = false
+    sessionUnit = null
     if (!lang?.packVersion) return
     const version = lang.packVersion
+    olderVersion = null
     isInstalled(lang.code, version).then((v) => (installed = v))
+    installedVersions(lang.code).then((vs) => (olderVersion = vs.find((v) => v !== version) ?? null))
     fetchManifest(lang.code, version).then((m) => (manifest = m)).catch(() => {
       if (!navigator.onLine) packError = 'Connect to the internet once to download this pack.'
     })
@@ -56,6 +75,7 @@
     try {
       await installPack(active.code, active.packVersion, (done, total) => (progress = done / total))
       installed = true
+      olderVersion = null
       if (!engineReady) await getEngine()
     } catch (e) {
       packError = `Download failed: ${(e as Error).message}. Try again on Wi-Fi.`
@@ -81,7 +101,9 @@
   }
 </script>
 
-{#if browsing && active?.packVersion}
+{#if sessionUnit && active?.packVersion}
+  <Session lang={active.code} version={active.packVersion} unitId={sessionUnit} onExit={() => (sessionUnit = null)} />
+{:else if browsing && active?.packVersion}
   <Library lang={active.code} version={active.packVersion} onBack={() => (browsing = false)} />
 {:else}
 <h1>Charla</h1>
@@ -116,7 +138,12 @@
           <button class="danger" onclick={remove}>Remove</button>
         </div>
       {:else}
-        <button class="primary block" onclick={download}>Download for offline use</button>
+        {#if olderVersion}
+          <p class="small muted">Update from {olderVersion}: only changed files download; audio you already have is reused.</p>
+          <button class="primary block" onclick={download}>Update pack</button>
+        {:else}
+          <button class="primary block" onclick={download}>Download for offline use</button>
+        {/if}
       {/if}
     </section>
     <section class="card engine">
@@ -130,7 +157,24 @@
       {/if}
       {#if engineError}<p class="small bad">{engineError}</p>{/if}
     </section>
-    <p class="small muted">Lessons start in Phase 3. For now, browse the pack and try the Speech lab.</p>
+    {#if installed && nextUnit}
+      <button class="primary block start" onclick={() => (sessionUnit = nextUnit!.id)}>
+        Start session · {nextUnit.title}
+      </button>
+      <h2>Lessons</h2>
+      <ul class="units">
+        {#each units as u (u.id)}
+          <li>
+            <button onclick={() => (sessionUnit = u.id)}>
+              <span class="cefr">{u.cefr}</span>
+              <span class="text"><span>{u.title}</span><span class="muted small">{u.situation}</span></span>
+              <span class="small {sessionsDone(u.id) ? 'ok' : 'muted'}">{sessionsDone(u.id) ? `✓ ${sessionsDone(u.id)}` : ''}</span>
+            </button>
+          </li>
+        {/each}
+      </ul>
+      <p class="small muted">Speaking and role-plays arrive in Phase 4.</p>
+    {/if}
   {:else}
     <p class="banner">The {active.name} content pack hasn't been built yet. Lessons arrive in Phases 2–3. For now, try the Speech lab.</p>
   {/if}
@@ -160,6 +204,36 @@
 {/if}
 
 <style>
+  .start {
+    margin-bottom: 4px;
+  }
+  .units {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 8px;
+  }
+  .units button {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    background: var(--surface);
+    font-weight: 400;
+    gap: 12px;
+    padding: 10px 14px;
+    min-height: 60px;
+  }
+  .units .cefr {
+    font-weight: 700;
+    color: var(--accent);
+    width: 2.2em;
+  }
+  .units .text {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
   .engine {
     display: flex;
     flex-wrap: wrap;

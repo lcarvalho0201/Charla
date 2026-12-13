@@ -32,7 +32,7 @@ export type Exercise =
   | (Base & Choice & { type: 'tap-meaning'; text: string; audio?: AudioRef })
   | (Base & Choice & { type: 'choose-response'; npc: Line })
   | (Base & Choice & { type: 'minimal-pair-hear'; audio: AudioRef; glosses: string[] })
-  | (Base & { type: 'pick-words-heard'; audio: AudioRef; text: string; words: string[]; bank: string[] })
+  | (Base & { type: 'pick-words-heard'; audio: AudioRef; text: string; translation: string; words: string[]; bank: string[] })
   | (Base & { type: 'read-passage' | 'read-realworld'; text: Text })
   | (Base & { type: 'type-recall'; prompt: string; answers: string[]; audio?: AudioRef })
 
@@ -160,6 +160,7 @@ export function pickWordsHeard(ctx: Context, item: Item): Exercise | null {
     itemId: item.id,
     audio,
     text: item.text,
+    translation: gloss(item),
     words,
     bank: shuffle(ctx.rng, [...words, ...extras]),
   }

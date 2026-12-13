@@ -7,6 +7,9 @@ export const app = $state<{ ready: boolean; settings: Settings | null; profiles:
   profiles: [],
 })
 
+/** UI-only state. `immersive` hides the tab bar (during a session). */
+export const ui = $state({ immersive: false })
+
 export async function refresh(): Promise<void> {
   app.settings = await getSettings(db)
   app.profiles = await db.profiles.toArray()

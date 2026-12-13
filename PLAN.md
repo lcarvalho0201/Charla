@@ -20,7 +20,7 @@ Each phase ends with a git commit (or several), green tests, and an **iPhone tes
 - Hand-review pass: role-play dialogues and adapted reading texts (I draft them, you skim a sample).
 - **iPhone test:** Library screen shows the pack, downloads it, works offline. Spot-check audio playback.
 
-## Phase 3 — Lesson engine: listening and reading
+## Phase 3 — Lesson engine: listening and reading ✅ built 2026-12-13
 - Session runner, exercise renderers (listen-comprehension, choose-response, pick-words-heard, minimal-pair-hear, read-passage with tap-to-translate, read-realworld, type-recall), audio speed control, attempt logging.
 - **iPhone test:** run a 10-minute session in airplane mode. Tap words in a passage. Use the speed slider.
 

@@ -27,7 +27,11 @@ def _ipa(entry: dict) -> str | None:
     return best
 
 
-USELESS_GLOSS = re.compile(r'^(alternative (spelling|form) of|obsolete|archaic|misspelling of|abbreviation of|initialism of|plural of|used other than figuratively|see |the name of the .*letter)', re.I)
+USELESS_GLOSS = re.compile(r'^(alternative (spelling|form) of|obsolete|archaic|misspelling of|abbreviation of|initialism of|plural of|used other than figuratively|see |(the )?name of the .*letter)', re.I)
+
+# When a spelling has several parts of speech, glosses are ordered by this (function words first: "a" is
+# "to" before it is the letter's name; "para" is "for" before anything else).
+POS_ORDER = ['prep', 'conj', 'pron', 'article', 'det', 'contraction', 'verb', 'adv', 'adj', 'intj', 'particle', 'phrase', 'num', 'noun']
 
 
 def _clean_gloss(g: str) -> str | None:
@@ -44,8 +48,10 @@ def load_dictionary(lang: str, path: Path, keep_words: set[str]) -> dict:
     cache = WORK / lang / 'dictionary.json'
     if cache.exists():
         return json.loads(cache.read_text())
-    entries: dict[str, dict] = {}
+    senses: dict[str, dict[str, list[str]]] = {}  # word -> pos -> glosses (clean senses only)
+    meta: dict[str, dict] = {}  # word -> {tags, ipa, n, vulgar}
     forms: dict[str, str] = {}
+    form_from_verb: set[str] = set()  # forms whose lemma came from a verb entry (preferred: "pasa" -> pasar)
     with open(path, encoding='utf-8') as f:
         for line in f:
             e = json.loads(line)
@@ -55,31 +61,60 @@ def load_dictionary(lang: str, path: Path, keep_words: set[str]) -> dict:
             if not word or (low not in keep_words and not (multi and word.count(' ') <= 3)):
                 continue
             pos = e.get('pos', '')
-            if pos in {'name', 'proper noun', 'character', 'symbol', 'suffix', 'prefix', 'infix', 'abbrev', 'romanization'}:
+            if pos in {'name', 'proper noun', 'character', 'symbol', 'suffix', 'prefix', 'infix', 'abbrev', 'romanization', 'letter'}:
                 continue
-            glosses, tags = [], set()
+            m = meta.setdefault(low, {'tags': set(), 'n': 0, 'vulgar': 0})
             for s in e.get('senses', []):
                 st = set(s.get('tags', []))
                 for fo in s.get('form_of', []):
-                    if not multi and fo.get('word') and low not in forms:
-                        forms[low] = fo['word'].lower()
+                    lemma = fo.get('word', '').lower()
+                    if multi or not lemma or lemma == low or low in form_from_verb:
+                        continue
+                    if low not in forms or pos == 'verb':
+                        forms[low] = lemma
+                        if pos == 'verb':
+                            form_from_verb.add(low)
                 if 'form-of' in st or s.get('form_of') or st & SKIP_SENSE:
                     continue
-                tags |= st
-                for g in s.get('glosses', [])[:1]:
-                    if g := _clean_gloss(g):
-                        glosses.append(g)
-            if not glosses:
-                continue
-            cur = entries.setdefault(low, {'g': [], 'pos': pos, 'tags': []})
-            for g in glosses:
-                if g not in cur['g'] and len(cur['g']) < 4:
-                    cur['g'].append(g)
-            cur['tags'] = sorted(set(cur['tags']) | (tags & (VULGAR | INFORMAL | {'formal', 'Spain', 'Mexico', 'Latin-America'})))
-            if 'ipa' not in cur and (ipa := _ipa(e)):
-                cur['ipa'] = ipa
-    for low in entries:
-        forms.pop(low, None)  # a word with its own senses is its own lemma
+                # nested senses list [heading, specific]: the last gloss is the specific meaning
+                gl = [g for g in (_clean_gloss(x) for x in s.get('glosses', [])[-1:]) if g]
+                if not gl:
+                    continue
+                m['n'] += 1
+                if st & VULGAR:  # an offensive sense is skipped, not the whole word ("para")
+                    m['vulgar'] += 1
+                    continue
+                m['tags'] |= st
+                lst = senses.setdefault(low, {}).setdefault(pos, [])
+                for g in gl:
+                    if g not in lst:
+                        lst.append(g)
+            if 'ipa' not in m and (ipa := _ipa(e)):
+                m['ipa'] = ipa
+    entries: dict[str, dict] = {}
+    rank = {p: i for i, p in enumerate(POS_ORDER)}
+    for low, m in meta.items():
+        by_pos = senses.get(low, {})
+        vulgar_only = m['n'] and m['vulgar'] == m['n']
+        if not by_pos and not vulgar_only:
+            continue
+        order = sorted(by_pos, key=lambda p: rank.get(p, len(rank)))
+        glosses: list[str] = []
+        # first gloss of each part of speech, then the rest, up to 4
+        for p in order:
+            if by_pos[p][0] not in glosses:
+                glosses.append(by_pos[p][0])
+        for p in order:
+            glosses += [g for g in by_pos[p][1:] if g not in glosses]
+        tags = m['tags'] | (VULGAR if vulgar_only else set())
+        entries[low] = {
+            'g': glosses[:4],
+            'pos': order[0] if order else 'noun',
+            'tags': sorted(tags & (VULGAR | INFORMAL | {'formal', 'Spain', 'Mexico', 'Latin-America'})),
+            **({'ipa': m['ipa']} if 'ipa' in m else {}),
+        }
+    # A spelling can be both a word of its own and a form of another ("pasa": raisin / form of pasar):
+    # forms are kept for both, so tap-to-translate can show the two.
     out = {'entries': entries, 'forms': forms}
     cache.parent.mkdir(parents=True, exist_ok=True)
     cache.write_text(json.dumps(out, ensure_ascii=False))

@@ -140,7 +140,22 @@ export async function isInstalled(lang: string, version: string): Promise<boolea
   return !!(await cache.match(packBase(lang, version) + 'manifest.json'))
 }
 
-/** Download a whole pack into Cache Storage. Reports progress as files completed / total. */
+/** Versions of a language's pack with a complete install (manifest present) in Cache Storage. */
+export async function installedVersions(lang: string): Promise<string[]> {
+  if (!('caches' in window)) return []
+  const cache = await caches.open(CACHE)
+  const prefix = `${location.origin}/packs/${lang}/`
+  return (await cache.keys())
+    .map((r) => r.url)
+    .filter((u) => u.startsWith(prefix) && u.endsWith('/manifest.json'))
+    .map((u) => u.slice(prefix.length).split('/')[0])
+}
+
+/**
+ * Download a whole pack into Cache Storage. Reports progress as files completed / total.
+ * Audio files are named by content hash, so on an upgrade any clip already stored under an older version
+ * is copied inside the cache instead of downloaded again. Older versions are removed at the end.
+ */
 export async function installPack(lang: string, version: string, onProgress?: (done: number, total: number) => void): Promise<void> {
   const base = packBase(lang, version)
   const cache = await caches.open(CACHE)
@@ -152,15 +167,35 @@ export async function installPack(lang: string, version: string, onProgress?: (d
     read<{ dialogues: Dialogue[] }>('dialogues.json'),
     read<{ texts: Text[] }>('texts.json'),
   ])
-  const audio = audioFiles(items, dialogues, texts).map((f) => base + f)
-  const total = audio.length + 1
+  const prefix = `${location.origin}/packs/${lang}/`
+  const ownBase = location.origin + base
+  const older = new Map<string, Request>() // "audio/<hash>.m4a" -> request under another version
+  for (const req of await cache.keys()) {
+    if (!req.url.startsWith(prefix) || req.url.startsWith(ownBase)) continue
+    const i = req.url.indexOf('/audio/')
+    if (i > 0) older.set(req.url.slice(i + 1), req)
+  }
+  const files = audioFiles(items, dialogues, texts)
+  const total = files.length + 1
+  let done = 0
+  const missing: string[] = []
+  for (const f of files) {
+    const old = older.get(f)
+    const res = old && (await cache.match(old))
+    if (res) {
+      await cache.put(base + f, res)
+      if (++done % 200 === 0) onProgress?.(done, total)
+    } else missing.push(base + f)
+  }
   const BATCH = 24
-  for (let i = 0; i < audio.length; i += BATCH) {
-    await cache.addAll(audio.slice(i, i + BATCH))
-    onProgress?.(Math.min(i + BATCH, audio.length), total)
+  for (let i = 0; i < missing.length; i += BATCH) {
+    await cache.addAll(missing.slice(i, i + BATCH))
+    onProgress?.(done + Math.min(i + BATCH, missing.length), total)
   }
   await cache.add(base + 'manifest.json') // written last: its presence means "fully installed"
   onProgress?.(total, total)
+  for (const req of await cache.keys()) if (req.url.startsWith(prefix) && !req.url.startsWith(ownBase)) await cache.delete(req)
+  if (loaded?.manifest.lang === lang) loaded = null
 }
 
 /** Remove a pack's files. Progress for that language is kept (it lives in IndexedDB). */
@@ -206,4 +241,12 @@ export function playAudio(lang: string, version: string, ref: AudioRef, rate = 1
   player.playbackRate = rate
   player.preservesPitch = true
   return player.play()
+}
+
+/** Stop playback and drop the clip (end of a session). */
+export function stopAudio(): void {
+  if (!player) return
+  player.pause()
+  player.removeAttribute('src')
+  player.load()
 }

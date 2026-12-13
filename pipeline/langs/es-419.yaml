@@ -25,7 +25,7 @@ spain_markers:
   - \bconducir\b
   - \bzumo\b
   - \bvaso de agua\b
-version: 1.0.0
+version: 1.0.1
 # Tatoeba native speakers whose audio we use (license must match exactly). Non-commercial licenses
 # are acceptable: Charla is a personal, non-commercial app; each clip credits its speaker.
 audio_speakers:

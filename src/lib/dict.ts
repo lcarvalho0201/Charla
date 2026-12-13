@@ -30,16 +30,32 @@ export function loadDict(lang: string, version: string): Promise<Dict> {
   return loaded.dict
 }
 
+/**
+ * Fill gaps from the pack's own one-word items (slang and glue like "neta", "chamba" that the Wiktionary
+ * extract lacks). Mutates the loaded dictionary in place.
+ */
+export function addPackWords(dict: Dict, items: Iterable<{ text: string; translations: string[] }>): void {
+  for (const it of items) {
+    const w = it.text.toLowerCase().replace(/[^\p{L}\p{M}']/gu, '')
+    if (w && !/\s/.test(it.text.trim()) && !dict.entries[w] && !dict.forms[w]) dict.entries[w] = { g: it.translations }
+  }
+}
+
 export function releaseDict(): void {
   loaded = null
 }
 
-/** Look a surface word up: exact, then lowercase, then via its inflected form's lemma. */
-export function lookup(dict: Dict, word: string): Lookup | null {
-  for (const w of [word, word.toLowerCase()]) {
-    if (dict.entries[w]) return { word, lemma: w, ...dict.entries[w] }
+/**
+ * Look a surface word up. Returns the word's own entry and/or the entry of the lemma it is a form of
+ * ("pasa": raisin, and a form of pasar), own entry first.
+ */
+export function lookup(dict: Dict, word: string): Lookup[] {
+  const out: Lookup[] = []
+  for (const w of new Set([word, word.toLowerCase()])) {
+    if (dict.entries[w]) out.push({ word, lemma: w, ...dict.entries[w] })
     const lemma = dict.forms[w]
-    if (lemma && dict.entries[lemma]) return { word, lemma, ...dict.entries[lemma] }
+    if (lemma && dict.entries[lemma]) out.push({ word, lemma, ...dict.entries[lemma] })
+    if (out.length) break
   }
-  return null
+  return out
 }

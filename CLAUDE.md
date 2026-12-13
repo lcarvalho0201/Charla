@@ -3,7 +3,7 @@
 Personal offline-first PWA for conversational language learning on an iPhone 15. Full spec: `SPEC.md`. Phases: `PLAN.md`. The original brief is in `language-app-prompt.md`.
 
 ## Status
-Phase: **2 done, awaiting the iPhone test** (Spanish pack 1.0.0 built). Next: Phase 3 (lesson engine: listening and reading). Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
+Phase: **3 built, awaiting the iPhone test** (lesson sessions; Spanish pack 1.0.1). Next: Phase 4 (speaking and role-play). Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
 
 ## Learner
 Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Portuguese. Beginner Italian. Near-zero French, German, Dutch. Sessions run 10–20 min. Spanish = Latin American (neutral/Mexican), with Spain forms tagged `recognize`.
@@ -32,9 +32,12 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - `src/lib/audio/mic.ts`: `MicSession` (one mic grant per speaking session, auto-stop on silence) + `decodeTo16kMono`
 - `src/lib/speech/files.ts`: engine file list and pinned model revisions (shared by the app and `prepare-assets.mjs`). `downloadEngine()` / `engineOffline()` in `engine.svelte.ts` store them in the service worker's `whisper` and `ort` caches (transformers.js's own cache is off to avoid a second copy)
 - `src/lib/cleanup.ts`: one-time deletion of stale caches (Phase 1 experiments, `transformers-cache`)
-- `src/lib/pack.ts`: pack types (mirror the schema), `installPack` (straight into the `packs` cache via cache.addAll), `loadPack`, one shared audio player
+- `src/lib/pack.ts`: pack types (mirror the schema), `installPack` (straight into the `packs` cache via cache.addAll; on upgrade, audio already cached under an older version is copied in-cache by hash name, then old versions are deleted), `loadPack`, one shared audio player (`stopAudio` at session end)
+- `src/lib/lesson/`: pure, seeded lesson logic: `exercises.ts` (generators + grading for listen-comprehension, choose-response, pick-words-heard, minimal-pair-hear, tap-meaning, read-realworld/passage, type-recall), `pairs.ts` (minimal pairs in linear time; homophones skipped via `soundAlike` in the language config), `session.ts` (planner + `SessionQueue`: missed tasks return 3–5 tasks later, once), `progress.ts` (attempt logging, streaks, per-unit session counts, playback rate), `rng.ts`
+- `src/lib/dict.ts`: tap-to-translate dictionary, loaded only during a session; `lookup` returns the word's own entry and its lemma's ("pasa" → raisin / pasar)
+- `src/screens/Session.svelte` + `src/screens/exercises/*` + `src/components/` (Clip, TapText, Next): the lesson runner (tab bar hidden via `ui.immersive`)
 - `src/screens/Library.svelte`: browse an installed pack (Phase 2 check view)
-- `src/screens/`: Home (language switcher), Progress, SpeechLab (Phase 1 spike), Settings
+- `src/screens/`: Home (language switcher, pack install/update, lesson list), Progress, SpeechLab (Phase 1 spike), Settings
 - `languages/*.json`: one config per language. `packVersion: null` until a pack is built
 - `scripts/prepare-assets.mjs`: copies ORT JSPI and asyncify builds into `public/ort/`, and downloads the pinned Whisper lite files (base, plus tiny as fallback) into `public/models/`. Both are gitignored and run on every build
 - `tests/`: Vitest (fake-indexeddb)
@@ -67,3 +70,6 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - 2026-11-27 Spanish pack 1.0.0: 6,564 items (3,000 sentences, 2,892 native: 2,592 LatAm by marcelostockle + 300 Spain by arh; 2,995 words; 500 phrases; 56 glue; 13 reductions), 10 units / dialogues / texts. 4.7 MB JSON + 49.6 MB audio. Build about 4 min with a warm cache. Headless: install about 26 s locally; offline browse plus native playback OK.
 - Tatoeba gotchas: permissively licensed Spanish audio is almost all non-native; native audio is NC / NC-ND (OK for a personal non-commercial app, credited). `tatoeba.org/audio/download/<id>` takes about 13 s per request; `audio.tatoeba.org/sentences/<lang>/<sentenceId>.mp3` is fast but keyed by sentence (used only when the sentence has one recording).
 - 2026-12-06, iPhone: "engine unavailable" in airplane mode. The model files were never guaranteed to be stored (only transformers.js's best-effort cache, and only after an online run). Fix: the service worker caches `/models/` (CacheFirst, `whisper`), and pack download also stores the engine (about 105 MB, with a separate button on Learn). Offline, transformers.js also probes `encoder_model_quantized.onnx` for progress totals; that's best-effort and harmless. Headless check needs `--use-angle=metal` (otherwise shader-f16 is false). Verified offline: built in 0.9 s.
+- 2026-12-13 Phase 3: sessions of about 18–20 tasks per unit (listening 60%, reading 25%, typing 10%, plus one real-speed native challenge clip). Headless offline run: 32 attempts logged, streak and unit count updated, no errors. Plans build in under 10 ms; 1,378 minimal pairs found in 10 ms (affix-only pairs like hace/hacer are excluded from the sound drill).
+- 2026-12-13 Spanish pack 1.0.1 (dictionary fix): offensive senses are now filtered one by one, not per word ("para" had been dropped entirely because one slang sense is derogatory). Parts of speech are ordered function words first (a → "to"), the last (specific) gloss of nested senses is used, and form → lemma links are kept even when the form has its own entry (verb lemmas win: pasa → pasar). Result: 3,000/3,000 native sentences. The upgrade from 1.0.0 reuses 6,302 cached clips and downloads 308 (headless: 5.4 s). Old pack versions are deleted from git; phones keep them cached until the upgrade.
+- Pipeline downloads print progress (`python -u`); the outage stall on 2026-12-13 looked like a hang only because there was no output.

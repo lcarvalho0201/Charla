@@ -5,7 +5,7 @@ import { findMinimalPairs, soundKey } from '../src/lib/lesson/pairs'
 import { seeded, shuffle } from '../src/lib/lesson/rng'
 import { PASS, SessionQueue, planSession, spreadOut } from '../src/lib/lesson/session'
 import { bumpStreak } from '../src/lib/lesson/progress'
-import { lookup } from '../src/lib/dict'
+import { addPackWords, lookup } from '../src/lib/dict'
 
 const SPANISH_SOUNDALIKE: [string, string][] = [['v', 'b'], ['z', 's'], ['ce', 'se'], ['ci', 'si'], ['h', '']]
 const audio = (f: string) => [{ file: `audio/${f}.m4a`, origin: 'native' as const, license: 'x', durationMs: 900 }]
@@ -251,10 +251,23 @@ describe('streaks', () => {
 })
 
 describe('dictionary lookup', () => {
-  const dict = { entries: { perro: { g: ['dog'] }, comer: { g: ['to eat'] } }, forms: { come: 'comer' } }
+  const dict = {
+    entries: { perro: { g: ['dog'] }, comer: { g: ['to eat'] }, pasa: { g: ['raisin'] }, pasar: { g: ['to pass'] } },
+    forms: { come: 'comer', pasa: 'pasar' },
+  }
   it('finds lemmas directly, through inflected forms, and ignores capitals', () => {
-    expect(lookup(dict, 'Perro')?.g).toEqual(['dog'])
-    expect(lookup(dict, 'come')).toMatchObject({ lemma: 'comer', g: ['to eat'] })
-    expect(lookup(dict, 'xyz')).toBeNull()
+    expect(lookup(dict, 'Perro').map((h) => h.g)).toEqual([['dog']])
+    expect(lookup(dict, 'come')).toMatchObject([{ lemma: 'comer', g: ['to eat'] }])
+    expect(lookup(dict, 'xyz')).toEqual([])
+  })
+  it('fills gaps from one-word pack items, never overriding the dictionary', () => {
+    const d = { entries: { perro: { g: ['dog'] } }, forms: {} as Record<string, string> }
+    addPackWords(d, [{ text: '¿neta?', translations: ['really?'] }, { text: 'perro', translations: ['x'] }, { text: 'qué onda', translations: ['what’s up'] }])
+    expect(lookup(d, 'neta')[0].g).toEqual(['really?'])
+    expect(lookup(d, 'perro')[0].g).toEqual(['dog'])
+    expect(lookup(d, 'onda')).toEqual([])
+  })
+  it('shows both readings when a word is also a form of another', () => {
+    expect(lookup(dict, 'pasa').map((h) => h.lemma)).toEqual(['pasa', 'pasar'])
   })
 })
