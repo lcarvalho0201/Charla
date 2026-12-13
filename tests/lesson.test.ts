@@ -192,6 +192,41 @@ describe('session plan', () => {
   })
 })
 
+describe('speaking in sessions', () => {
+  it('plans every speaking type, about 40% of tasks', () => {
+    const plan = planSession(ctx(11), 20)
+    const types = new Set(plan.map((e) => e.type))
+    for (const t of ['repeat', 'shadow', 'answer-aloud', 'minimal-pair-say', 'roleplay-turn']) expect(types).toContain(t)
+    const share = plan.filter((e) => e.skill === 'speaking').length / plan.length
+    expect(share).toBeGreaterThan(0.3)
+    expect(share).toBeLessThan(0.5)
+  })
+
+  it('can plan a silent session', () => {
+    expect(planSession(ctx(11), 20, { speaking: false }).some((e) => e.skill === 'speaking')).toBe(false)
+  })
+
+  it('role-play turns carry every accepted reply of the node', () => {
+    for (const ex of planSession(ctx(12), 20)) {
+      if (ex.type !== 'roleplay-turn') continue
+      const node = pack.dialogues.get('d1')!.nodes[ex.itemId.split(':')[1]]
+      expect(ex.responses).toEqual(node.responses)
+    }
+  })
+
+  it('"can\'t speak now" drops only the remaining speaking tasks; skip records nothing', () => {
+    const q = new SessionQueue(planSession(ctx(13), 20), seeded(1))
+    q.answer(1)
+    const first = q.items[0]
+    q.skip()
+    const dropped = q.dropSpeaking()
+    expect(dropped).toBeGreaterThan(0)
+    expect(q.items[0]).toBe(first)
+    expect(q.items.slice(q.pos).some((e) => e.skill === 'speaking')).toBe(false)
+    expect(q.results).toHaveLength(1)
+  })
+})
+
 describe('session queue', () => {
   it('brings a missed task back 3–5 tasks later, once, and summarizes first tries', () => {
     const plan = planSession(ctx(8), 12)

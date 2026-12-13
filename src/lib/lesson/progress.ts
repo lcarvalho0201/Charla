@@ -18,15 +18,15 @@ export async function logAttempt(db: CharlaDB, a: Omit<Attempt, 'id' | 'ts'>): P
   await db.attempts.add({ ...a, ts: new Date().toISOString() })
 }
 
-/** Called when a session ends with at least one answer: streaks, last studied, sessions per unit. */
-export async function finishSession(db: CharlaDB, lang: string, unitId: string, now = new Date()): Promise<void> {
+/** Called when a session ends with at least one answer: streaks, last studied, and (for lesson sessions) sessions per unit. */
+export async function finishSession(db: CharlaDB, lang: string, unitId?: string, now = new Date()): Promise<void> {
   const today = dayOf(now)
   await db.transaction('rw', db.profiles, db.settings, async () => {
     const p = await db.profiles.get(lang)
     if (p) {
       p.streak = bumpStreak(p.streak, today)
       p.lastStudiedAt = now.toISOString()
-      p.unitSessions = { ...p.unitSessions, [unitId]: (p.unitSessions?.[unitId] ?? 0) + 1 }
+      if (unitId) p.unitSessions = { ...p.unitSessions, [unitId]: (p.unitSessions?.[unitId] ?? 0) + 1 }
       await db.profiles.put(p)
     }
     const s = await getSettings(db)

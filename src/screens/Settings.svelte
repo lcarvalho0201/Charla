@@ -98,6 +98,24 @@
   {#if !storage?.persisted}<button class="block persist" onclick={persist}>Request persistent storage</button>{/if}
 </section>
 
+<h2>Speaking</h2>
+<section class="card">
+  <select
+    value={app.settings?.engine}
+    onchange={(e) => saveSettings({ engine: (e.target as HTMLSelectElement).value as Settings['engine'] })}
+    aria-label="Speech checking"
+  >
+    <option value="auto">Automatic (on-device, online fallback)</option>
+    <option value="whisper">On-device only (works offline)</option>
+    <option value="webspeech">Apple online recognition</option>
+    <option value="self">Grade myself (no speech checking)</option>
+  </select>
+  <p class="small muted hint">
+    Automatic checks speech on this phone and uses Apple's online recognizer only if the on-device engine fails. If
+    nothing can check, you grade yourself.
+  </p>
+</section>
+
 <h2>Appearance</h2>
 <section class="card">
   <select
@@ -123,6 +141,9 @@
 <p class="small muted">Charla {__APP_VERSION__}</p>
 
 <style>
+  .hint {
+    margin: 8px 0 0;
+  }
   .import,
   .persist {
     margin-top: 8px;

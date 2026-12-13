@@ -16,13 +16,13 @@ export function normalize(text: string, stripAccents = true): string[] {
   let t = text.toLowerCase().normalize('NFC')
   if (stripAccents) t = t.normalize('NFD').replace(/[̀-ͯ]/g, '')
   return t
-    .replace(/[¿¡.,!?;:"“”«»()\-–—…]/g, ' ')
+    .replace(/[¿¡.,!?;:"“”«»()[\]\-–—…]/g, ' ')
     .replace(/[’`]/g, "'")
     .split(/\s+/)
     .filter(Boolean)
 }
 
-function similar(a: string, b: string): boolean {
+export function similar(a: string, b: string): boolean {
   if (a === b) return true
   // Allow one edit for words of 5+ letters (recognition slips like "despasio").
   // Shorter words stay strict so minimal pairs like pero/perro count as different.
@@ -46,8 +46,10 @@ export function editDistance(a: string, b: string): number {
 
 /** Token alignment (Levenshtein over words, with fuzzy word equality). */
 export function compareWords(expectedText: string, heardText: string, stripAccents = true): Comparison {
-  const e = normalize(expectedText, stripAccents)
-  const h = normalize(heardText, stripAccents)
+  return compareTokens(normalize(expectedText, stripAccents), normalize(heardText, stripAccents))
+}
+
+export function compareTokens(e: string[], h: string[]): Comparison {
   const rows = e.length + 1
   const cols = h.length + 1
   const cost: number[][] = Array.from({ length: rows }, (_, i) => Array.from({ length: cols }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)))

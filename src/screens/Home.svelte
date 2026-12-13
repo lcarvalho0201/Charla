@@ -5,6 +5,7 @@
   import { fetchManifest, installPack, installedVersions, isInstalled, loadPack, removePack, type Manifest, type Unit } from '../lib/pack'
   import { downloadEngine, engineOffline } from '../lib/speech/engine.svelte'
   import Library from './Library.svelte'
+  import RolePlay from './RolePlay.svelte'
   import Session from './Session.svelte'
 
   const active = $derived(getLanguage(app.settings?.activeLang ?? ''))
@@ -18,6 +19,7 @@
   let browsing = $state(false)
   let units = $state<Unit[]>([])
   let sessionUnit = $state<string | null>(null)
+  let rolePlayUnit = $state<string | null>(null)
 
   // Lesson list, once the pack is on the phone.
   $effect(() => {
@@ -58,6 +60,7 @@
     packError = ''
     browsing = false
     sessionUnit = null
+    rolePlayUnit = null
     if (!lang?.packVersion) return
     const version = lang.packVersion
     olderVersion = null
@@ -103,6 +106,8 @@
 
 {#if sessionUnit && active?.packVersion}
   <Session lang={active.code} version={active.packVersion} unitId={sessionUnit} onExit={() => (sessionUnit = null)} />
+{:else if rolePlayUnit && active?.packVersion}
+  <RolePlay lang={active.code} version={active.packVersion} unitId={rolePlayUnit} onExit={() => (rolePlayUnit = null)} />
 {:else if browsing && active?.packVersion}
   <Library lang={active.code} version={active.packVersion} onBack={() => (browsing = false)} />
 {:else}
@@ -165,15 +170,16 @@
       <ul class="units">
         {#each units as u (u.id)}
           <li>
-            <button onclick={() => (sessionUnit = u.id)}>
+            <button class="unit" onclick={() => (sessionUnit = u.id)}>
               <span class="cefr">{u.cefr}</span>
               <span class="text"><span>{u.title}</span><span class="muted small">{u.situation}</span></span>
               <span class="small {sessionsDone(u.id) ? 'ok' : 'muted'}">{sessionsDone(u.id) ? `✓ ${sessionsDone(u.id)}` : ''}</span>
             </button>
+            <button class="rp" onclick={() => (rolePlayUnit = u.id)} aria-label={`Role-play: ${u.title}`}>🎭</button>
           </li>
         {/each}
       </ul>
-      <p class="small muted">Speaking and role-plays arrive in Phase 4.</p>
+      <p class="small muted">Tap a unit for a lesson, or 🎭 to have its conversation out loud.</p>
     {/if}
   {:else}
     <p class="banner">The {active.name} content pack hasn't been built yet. Lessons arrive in Phases 2–3. For now, try the Speech lab.</p>
@@ -214,8 +220,18 @@
     display: grid;
     gap: 8px;
   }
-  .units button {
-    width: 100%;
+  .units li {
+    display: flex;
+    gap: 8px;
+  }
+  .units .rp {
+    min-width: 60px;
+    padding: 0;
+    font-size: 22px;
+    background: var(--surface);
+  }
+  .units .unit {
+    flex: 1;
     justify-content: flex-start;
     text-align: left;
     background: var(--surface);

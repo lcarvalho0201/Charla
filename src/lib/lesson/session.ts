@@ -1,11 +1,17 @@
-// Session planning and the in-session queue (SPEC §5.3, Phase 3 version: no adaptivity yet).
+// Session planning and the in-session queue (SPEC §5.3; adaptivity arrives in Phase 5).
 // A session is about 20 tasks from one unit plus a real-speed "challenge" clip. Missed tasks come back
-// 3–5 tasks later, once, with options reshuffled.
+// 3–5 tasks later, once, with options reshuffled. Speaking tasks can be dropped mid-session
+// ("can't speak now").
 import type { Item } from '../pack'
 import {
   type Context,
   type Exercise,
+  answerAloud,
   chooseResponse,
+  isSpeaking,
+  minimalPairSay,
+  repeatAloud,
+  roleplayTurn,
   listenComprehension,
   minimalPairHear,
   pickWordsHeard,
@@ -17,21 +23,29 @@ import {
 } from './exercises'
 import { type Rng, sample, shuffle } from './rng'
 
-// Share of tasks per exercise type. Speaking (SPEC §5.2: 45%) joins in Phase 4; for now listening gets
-// the largest share because fast native speech is the learner's weak spot.
+// Share of tasks per exercise type (SPEC §5.2: speaking 45, listening 25, reading 25, writing 5, shifted
+// toward listening because fast native speech is the learner's weak spot).
 const MIX = {
-  listen: 0.24,
-  pickWords: 0.15,
-  minimalPair: 0.1,
-  response: 0.12,
-  tapMeaning: 0.17,
-  typeRecall: 0.12,
+  // speaking ≈ 0.38
+  repeat: 0.1,
+  shadow: 0.08,
+  answerAloud: 0.07,
+  minimalPairSay: 0.04,
+  roleplay: 0.09,
+  // listening ≈ 0.34 (+ challenge clip)
+  listen: 0.14,
+  pickWords: 0.09,
+  minimalPair: 0.05,
+  response: 0.06,
+  // reading ≈ 0.12 (+ one text), typing 0.05
+  tapMeaning: 0.08,
+  typeRecall: 0.05,
 } as const
 
-/** Tasks per session for a daily goal in minutes (about 40 s per listening/reading task). */
+/** Tasks per session for a daily goal in minutes (about 45 s per task). */
 export const sessionSize = (minutes: number) => Math.max(10, Math.min(32, Math.round(minutes * 1.4)))
 
-export function planSession(ctx: Context, size: number): Exercise[] {
+export function planSession(ctx: Context, size: number, { speaking = true } = {}): Exercise[] {
   const { pack, unit, rng } = ctx
   const own = unit.itemIds.map((id) => pack.items.get(id)).filter((i): i is Item => !!i)
   const uses = new Map<string, number>()
@@ -55,7 +69,19 @@ export function planSession(ctx: Context, size: number): Exercise[] {
   const phrases = own.filter((i) => i.kind !== 'word')
   const unitWords = new Set(own.filter((i) => i.kind === 'word').map((i) => i.text.toLowerCase()))
 
+  const dialogue = pack.dialogues.get(unit.dialogueId)
+  const nodes = Object.keys(dialogue?.nodes ?? {})
+  const pairs = minimalPairsFor(ctx, unitWords)
   const exercises: Exercise[] = [
+    ...(speaking
+      ? [
+          ...take(spoken.filter((i) => i.kind !== 'word'), itemId, (i) => repeatAloud(ctx, i, 'repeat'), n(MIX.repeat)),
+          ...take(spoken, itemId, (i) => repeatAloud(ctx, i, 'shadow'), n(MIX.shadow)),
+          ...take(own.filter((i) => i.kind === 'chunk' || i.kind === 'filler'), itemId, (i) => answerAloud(ctx, i), n(MIX.answerAloud)),
+          ...take(pairs, (p) => p[0].id + p[1].id, (p) => minimalPairSay(ctx, p), n(MIX.minimalPairSay)),
+          ...(dialogue ? take(nodes, (k) => k, (k) => roleplayTurn(ctx, dialogue, k), n(MIX.roleplay)) : []),
+        ]
+      : []),
     ...take(spoken, itemId, (i) => listenComprehension(ctx, i), n(MIX.listen) - 1),
     ...take(
       spoken.filter((i) => tokens(i.text).length >= 3),
@@ -63,8 +89,8 @@ export function planSession(ctx: Context, size: number): Exercise[] {
       (i) => pickWordsHeard(ctx, i),
       n(MIX.pickWords),
     ),
-    ...take(minimalPairsFor(ctx, unitWords), (p) => p[0].id + p[1].id, (p) => minimalPairHear(ctx, p), n(MIX.minimalPair)),
-    ...take(Object.keys(pack.dialogues.get(unit.dialogueId)?.nodes ?? {}), (k) => k, (k) => chooseResponse(ctx, pack.dialogues.get(unit.dialogueId)!, k), n(MIX.response)),
+    ...take(pairs, (p) => p[0].id + p[1].id, (p) => minimalPairHear(ctx, p), n(MIX.minimalPair)),
+    ...(dialogue ? take(nodes, (k) => k, (k) => chooseResponse(ctx, dialogue, k), n(MIX.response)) : []),
     ...take(phrases, itemId, (i) => tapMeaning(ctx, i), n(MIX.tapMeaning)),
     // phrases only: single-word glosses ("count, tally") are too ambiguous to type from
     ...take(own.filter((i) => i.kind === 'chunk'), itemId, (i) => typeRecall(ctx, i), n(MIX.typeRecall)),
@@ -163,6 +189,20 @@ export class SessionQueue {
       this.items.splice(Math.min(this.items.length, this.pos + 4 + Math.floor(this.rng() * 3)), 0, again)
     }
     this.pos++
+  }
+
+  /** Move on without recording a result (skipped: never counted as a fail). */
+  skip(): void {
+    this.pos++
+  }
+
+  /** "Can't speak now": remove the remaining speaking tasks. */
+  dropSpeaking(): number {
+    const before = this.items.length
+    const keep = this.items.filter((e, i) => i < this.pos || !isSpeaking(e))
+    this.items.length = 0
+    this.items.push(...keep)
+    return before - keep.length
   }
 
   /** First-try results only (retries show learning, not the starting point). */

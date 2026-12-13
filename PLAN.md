@@ -20,11 +20,11 @@ Each phase ends with a git commit (or several), green tests, and an **iPhone tes
 - Hand-review pass: role-play dialogues and adapted reading texts (I draft them, you skim a sample).
 - **iPhone test:** Library screen shows the pack, downloads it, works offline. Spot-check audio playback.
 
-## Phase 3 — Lesson engine: listening and reading ✅ built 2026-12-13
+## Phase 3 — Lesson engine: listening and reading ✅ verified on iPhone 2026-12-13
 - Session runner, exercise renderers (listen-comprehension, choose-response, pick-words-heard, minimal-pair-hear, read-passage with tap-to-translate, read-realworld, type-recall), audio speed control, attempt logging.
 - **iPhone test:** run a 10-minute session in airplane mode. Tap words in a passage. Use the speed slider.
 
-## Phase 4 — Speaking and role-play
+## Phase 4 — Speaking and role-play ✅ built 2026-12-13
 - Recorder, speech service (engine chain from Phase 1), grader with word-level feedback, self-grade/skip, shadowing, repeat, answer-aloud, minimal-pair-say, branching role-play player.
 - **iPhone test:** a full café role-play spoken end to end, with varied phrasings. Force a recognition failure (whisper while covering the mic) and confirm you can self-grade.
 

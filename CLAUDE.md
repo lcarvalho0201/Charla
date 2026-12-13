@@ -3,7 +3,7 @@
 Personal offline-first PWA for conversational language learning on an iPhone 15. Full spec: `SPEC.md`. Phases: `PLAN.md`. The original brief is in `language-app-prompt.md`.
 
 ## Status
-Phase: **3 built, awaiting the iPhone test** (lesson sessions; Spanish pack 1.0.1). Next: Phase 4 (speaking and role-play). Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
+Phase: **4 built, awaiting the iPhone test** (speaking + role-play). Phase 3 verified on the iPhone 2026-12-13. Next: Phase 5 (adaptive engine, FSRS, placement, dashboard). Spec approved 2026-11-27. Name: Charla. Languages: es-419 → it → fr → de → nl (Portuguese dropped).
 
 ## Learner
 Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Portuguese. Beginner Italian. Near-zero French, German, Dutch. Sessions run 10–20 min. Spanish = Latin American (neutral/Mexican), with Spain forms tagged `recognize`.
@@ -28,14 +28,15 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 ## Layout
 - `src/lib/db.ts`: Dexie schema, per-language profiles (`switchLanguage`, `resetLanguage`)
 - `src/lib/backup.ts`: JSON export (share sheet) and import (merge/replace)
-- `src/lib/speech/`: `engine.svelte.ts` (warmUp/transcribe/release, crash → tiny fallback) + `gpu.worker.ts` (transformers.js, models from `/models/`, ORT from `/ort/`), `webspeech.ts`, `compare.ts` (word alignment)
+- `src/lib/speech/`: `engine.svelte.ts` (warmUp/transcribe/release, crash → tiny fallback) + `gpu.worker.ts` (transformers.js, models from `/models/`, ORT from `/ort/`), `webspeech.ts`, `compare.ts` (word alignment), `grade.ts` (speaking grader: best of accepted answers, keyword groups, rejoin split words, digits/reduced forms/same-word groups and Whisper noise phrases from `speech` in the language config; pass ≥ 0.85, partial ≥ 0.6, tiny −0.1; empty → "didn't catch that"), `listen.ts` (engine chain per Settings: Whisper → Web Speech when online and Whisper failed/chosen → null = self-grade)
 - `src/lib/audio/mic.ts`: `MicSession` (one mic grant per speaking session, auto-stop on silence) + `decodeTo16kMono`
 - `src/lib/speech/files.ts`: engine file list and pinned model revisions (shared by the app and `prepare-assets.mjs`). `downloadEngine()` / `engineOffline()` in `engine.svelte.ts` store them in the service worker's `whisper` and `ort` caches (transformers.js's own cache is off to avoid a second copy)
 - `src/lib/cleanup.ts`: one-time deletion of stale caches (Phase 1 experiments, `transformers-cache`)
 - `src/lib/pack.ts`: pack types (mirror the schema), `installPack` (straight into the `packs` cache via cache.addAll; on upgrade, audio already cached under an older version is copied in-cache by hash name, then old versions are deleted), `loadPack`, one shared audio player (`stopAudio` at session end)
 - `src/lib/lesson/`: pure, seeded lesson logic: `exercises.ts` (generators + grading for listen-comprehension, choose-response, pick-words-heard, minimal-pair-hear, tap-meaning, read-realworld/passage, type-recall), `pairs.ts` (minimal pairs in linear time; homophones skipped via `soundAlike` in the language config), `session.ts` (planner + `SessionQueue`: missed tasks return 3–5 tasks later, once), `progress.ts` (attempt logging, streaks, per-unit session counts, playback rate), `rng.ts`
 - `src/lib/dict.ts`: tap-to-translate dictionary, loaded only during a session; `lookup` returns the word's own entry and its lemma's ("pasa" → raisin / pasar)
-- `src/screens/Session.svelte` + `src/screens/exercises/*` + `src/components/` (Clip, TapText, Next): the lesson runner (tab bar hidden via `ui.immersive`)
+- `src/screens/Session.svelte` + `src/screens/exercises/*` (ChoiceTask, WordBank, TypeRecall, ReadText, SpeakTask) + `src/components/` (Clip, TapText, Next, MicButton, WordDiff): the lesson runner (tab bar hidden via `ui.immersive`; one MicSession per session; "Can't speak now" drops the remaining speaking tasks and releases the engine)
+- `src/screens/RolePlay.svelte`: a unit's branching dialogue spoken end to end (🎭 on Learn)
 - `src/screens/Library.svelte`: browse an installed pack (Phase 2 check view)
 - `src/screens/`: Home (language switcher, pack install/update, lesson list), Progress, SpeechLab (Phase 1 spike), Settings
 - `languages/*.json`: one config per language. `packVersion: null` until a pack is built
@@ -73,3 +74,5 @@ Semi-fluent in Spanish (weak spot: fast native speech). Fluent in Brazilian Port
 - 2026-12-13 Phase 3: sessions of about 18–20 tasks per unit (listening 60%, reading 25%, typing 10%, plus one real-speed native challenge clip). Headless offline run: 32 attempts logged, streak and unit count updated, no errors. Plans build in under 10 ms; 1,378 minimal pairs found in 10 ms (affix-only pairs like hace/hacer are excluded from the sound drill).
 - 2026-12-13 Spanish pack 1.0.1 (dictionary fix): offensive senses are now filtered one by one, not per word ("para" had been dropped entirely because one slang sense is derogatory). Parts of speech are ordered function words first (a → "to"), the last (specific) gloss of nested senses is used, and form → lemma links are kept even when the form has its own entry (verb lemmas win: pasa → pasar). Result: 3,000/3,000 native sentences. The upgrade from 1.0.0 reuses 6,302 cached clips and downloads 308 (headless: 5.4 s). Old pack versions are deleted from git; phones keep them cached until the upgrade.
 - Pipeline downloads print progress (`python -u`); the outage stall on 2026-12-13 looked like a hang only because there was no output.
+- 2026-12-13 Phase 4: speaking is about 40% of a session (repeat, shadow, answer aloud, minimal-pair say, role-play turns). Headless offline run with a simulated mic saying "Tres de pastor, por favor" (Piper): each turn took about 5 s, of which about 0.5 s is grading after you stop; Whisper wrote "3 de pastor" (digits handled); role-play turn 1 matched and branched, turn 2 was rejected with the closest reply shown. Engine, transcript and selfGraded are logged per attempt.
+- Headless gotcha: an old persistent test profile stopped serving navigations offline even with a complete precache; a fresh profile works. Use a fresh profile per e2e run.

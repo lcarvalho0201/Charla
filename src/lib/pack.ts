@@ -243,6 +243,30 @@ export function playAudio(lang: string, version: string, ref: AudioRef, rate = 1
   return player.play()
 }
 
+/** Play a clip and resolve when it finishes (or is interrupted), e.g. to start shadowing right after. */
+export async function playToEnd(lang: string, version: string, ref: AudioRef, rate = 1): Promise<void> {
+  await playAudio(lang, version, ref, rate)
+  const p = player!
+  await new Promise<void>((resolve) => {
+    const done = () => {
+      p.removeEventListener('ended', done)
+      p.removeEventListener('pause', done)
+      resolve()
+    }
+    p.addEventListener('ended', done)
+    p.addEventListener('pause', done)
+  })
+}
+
+/** Play an object URL (the learner's own recording) on the same shared element. */
+export function playUrl(url: string): Promise<void> {
+  player ??= new Audio()
+  player.pause()
+  player.src = url
+  player.playbackRate = 1
+  return player.play()
+}
+
 /** Stop playback and drop the clip (end of a session). */
 export function stopAudio(): void {
   if (!player) return

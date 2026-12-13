@@ -1,25 +1,34 @@
 <script lang="ts">
   // Runs one lesson session for a unit: plans the tasks, shows them one by one, logs every answer to the
   // active language's progress, and ends with a summary. Missed tasks come back a few tasks later.
+  // Speaking: one mic grant per session; the speech engine builds in the background from the first task
+  // and is released (with the mic) when the session ends or speaking is switched off.
   import { onDestroy, onMount } from 'svelte'
   import { app, refresh, ui } from '../lib/app-state.svelte'
+  import { MicSession } from '../lib/audio/mic'
   import { db } from '../lib/db'
   import { type Dict, addPackWords, loadDict, releaseDict } from '../lib/dict'
   import { getLanguage } from '../lib/languages'
-  import type { Exercise } from '../lib/lesson/exercises'
+  import { type Exercise, isSpeaking } from '../lib/lesson/exercises'
   import { findMinimalPairs } from '../lib/lesson/pairs'
   import { finishSession, logAttempt, setPlaybackRate } from '../lib/lesson/progress'
   import { seeded } from '../lib/lesson/rng'
   import { SessionQueue, planSession, sessionSize } from '../lib/lesson/session'
-  import { type AudioRef, loadPack, playAudio, stopAudio } from '../lib/pack'
+  import { type AudioRef, loadPack, playAudio, playToEnd, playUrl, stopAudio } from '../lib/pack'
+  import { release, warmUp } from '../lib/speech/engine.svelte'
+  import { listen, needsEngine } from '../lib/speech/listen'
   import ChoiceTask from './exercises/ChoiceTask.svelte'
   import ReadText from './exercises/ReadText.svelte'
+  import SpeakTask, { type SpeakMeta } from './exercises/SpeakTask.svelte'
   import TypeRecall from './exercises/TypeRecall.svelte'
   import WordBank from './exercises/WordBank.svelte'
 
   let { lang, version, unitId, onExit }: { lang: string; version: string; unitId: string; onExit: () => void } = $props()
 
   const RATES = [0.75, 0.9, 1, 1.15, 1.3]
+  const config = $derived(getLanguage(lang)!)
+  const choice = app.settings?.engine ?? 'auto'
+  const mic = new MicSession()
 
   let queue = $state.raw<SessionQueue | null>(null)
   let tick = $state(0) // bumped after each answer: the queue is a plain object
@@ -53,6 +62,7 @@
       const rng = seeded(Date.now())
       const plan = planSession({ pack, unit, rng, minimalPairs }, sessionSize(app.settings?.dailyMinutes ?? 15))
       queue = new SessionQueue(plan, rng)
+      if (needsEngine(choice) && plan.some(isSpeaking)) warmUp() // GPU build runs while the first tasks are done
       shownAt = performance.now()
       loadDict(lang, version).then(
         (d) => {
@@ -66,11 +76,38 @@
     }
   })
 
+  // Hand the mic back when the app is hidden (removes the iOS mic indicator); re-acquired on next tap.
+  const onVisibility = () => document.hidden && mic.close()
+  document.addEventListener('visibilitychange', onVisibility)
+
   onDestroy(() => {
     ui.immersive = false
+    document.removeEventListener('visibilitychange', onVisibility)
     stopAudio()
     releaseDict()
+    mic.close()
+    release()
   })
+
+  const hear = (onRecorded: () => void) => listen(mic, config, choice, onRecorded)
+
+  function noSpeaking() {
+    if (!queue || !confirm('Skip the speaking tasks for the rest of this session?')) return
+    queue.dropSpeaking()
+    mic.close()
+    release() // free the engine's memory: no more speaking this session
+    tick++
+  }
+
+  function skip() {
+    if (!queue) return
+    queue.skip()
+    tick++
+    support = 0
+    shownAt = performance.now()
+    scrollTo(0, 0)
+    if (queue.done) end()
+  }
 
   function play(a: AudioRef, slow = false) {
     if (slow) support++
@@ -85,7 +122,7 @@
     await refresh()
   }
 
-  function onanswer(ex: Exercise, outcome: number) {
+  function onanswer(ex: Exercise, outcome: number, meta?: SpeakMeta) {
     answered++
     logAttempt(db, {
       lang,
@@ -93,7 +130,8 @@
       exercise: ex.type,
       skill: ex.skill,
       outcome,
-      selfGraded: false,
+      selfGraded: meta?.selfGraded ?? false,
+      ...(meta && { engine: meta.engine, transcript: meta.transcript }),
       latencyMs: Math.round(performance.now() - shownAt),
       supportUsed: support,
     }).catch(() => {})
@@ -127,9 +165,9 @@
 
   // The outcome a task reported, so Continue can pass it to the queue.
   let lastOutcome = 0
-  const answer = (ex: Exercise) => (outcome: number) => {
+  const answer = (ex: Exercise) => (outcome: number, meta?: SpeakMeta) => {
     lastOutcome = outcome
-    onanswer(ex, outcome)
+    onanswer(ex, outcome, meta)
   }
   const next = () => onnext(lastOutcome)
   const onsupport = () => support++
@@ -139,7 +177,7 @@
     return finished && queue ? queue.summary() : null
   })
 
-  const SKILL_LABEL: Record<string, string> = { listening: 'Listening', reading: 'Reading', vocab: 'Recall' }
+  const SKILL_LABEL: Record<string, string> = { speaking: 'Speaking', listening: 'Listening', reading: 'Reading', vocab: 'Recall' }
 
   function describe(ex: Exercise): string {
     switch (ex.type) {
@@ -153,7 +191,15 @@
       case 'read-realworld':
         return ex.text.title
       case 'pick-words-heard':
+      case 'repeat':
+      case 'shadow':
         return `${ex.text} — ${ex.translation}`
+      case 'answer-aloud':
+        return `${ex.text} — ${ex.prompt}`
+      case 'minimal-pair-say':
+        return `Say “${ex.target}” (not ${ex.other})`
+      case 'roleplay-turn':
+        return `${ex.npc.text} → ${ex.responses[0].accepted[0]}`
       default:
         return `${ex.text} — ${ex.options[ex.answer]}`
     }
@@ -192,7 +238,24 @@
   <button class="primary block" onclick={onExit}>Done</button>
 {:else if current}
   {#key current.key}
-    {#if current.type === 'pick-words-heard'}
+    {#if isSpeaking(current)}
+      <SpeakTask
+        ex={current}
+        langName={config.name}
+        {dict}
+        cfg={config.speech ?? {}}
+        stripAccents={config.normalization.stripAccentsForGrading}
+        {play}
+        playToEnd={(a) => playToEnd(lang, version, a, rate)}
+        playUrl={(u) => playUrl(u).catch(() => {})}
+        {hear}
+        {onsupport}
+        onanswer={answer(current)}
+        onnext={next}
+        onskip={skip}
+      />
+      <button class="link quiet" onclick={noSpeaking}>Can't speak now</button>
+    {:else if current.type === 'pick-words-heard'}
       <WordBank ex={current} {dict} {play} {onsupport} onanswer={answer(current)} onnext={next} />
     {:else if current.type === 'type-recall'}
       <TypeRecall ex={current} {lang} {play} {onsupport} onanswer={answer(current)} onnext={next} />
@@ -246,5 +309,9 @@
   }
   .again {
     margin-top: 12px;
+  }
+  .quiet {
+    color: var(--muted);
+    font-weight: 500;
   }
 </style>

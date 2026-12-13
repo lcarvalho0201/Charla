@@ -54,6 +54,70 @@
       "y"
     ]
   ],
+  "speech": {
+    "spokenForms": {
+      "pa'": "para",
+      "pa": "para",
+      "'tá": "está",
+      "'toy": "estoy",
+      "na'": "nada",
+      "pos": "pues",
+      "p's": "pues"
+    },
+    "numbers": {
+      "0": "cero",
+      "1": "uno",
+      "2": "dos",
+      "3": "tres",
+      "4": "cuatro",
+      "5": "cinco",
+      "6": "seis",
+      "7": "siete",
+      "8": "ocho",
+      "9": "nueve",
+      "10": "diez",
+      "11": "once",
+      "12": "doce",
+      "13": "trece",
+      "14": "catorce",
+      "15": "quince",
+      "16": "dieciséis",
+      "17": "diecisiete",
+      "18": "dieciocho",
+      "19": "diecinueve",
+      "20": "veinte",
+      "30": "treinta",
+      "40": "cuarenta",
+      "50": "cincuenta",
+      "60": "sesenta",
+      "70": "setenta",
+      "80": "ochenta",
+      "90": "noventa",
+      "100": "cien",
+      "1000": "mil"
+    },
+    "sameWord": [
+      [
+        "uno",
+        "un",
+        "una"
+      ],
+      [
+        "veintiuno",
+        "veintiún"
+      ]
+    ],
+    "asrNoise": [
+      "subtítulos realizados por la comunidad de amara.org",
+      "subtítulos por la comunidad de amara.org",
+      "gracias por ver el video",
+      "gracias por ver",
+      "suscríbete al canal",
+      "música",
+      "aplausos",
+      "risas"
+    ]
+  },
   "pronunciationFocus": [
     "r-tap-trill",
     "pure-vowels",

@@ -1,12 +1,16 @@
 // Exercise generation (SPEC §4.3): exercises are built at runtime from pack items, dialogues and texts.
-// Phase 3 covers listening, reading and typing; speaking exercises arrive in Phase 4.
 // Everything here is pure (no DOM, no storage) so it can be tested with a seeded Rng.
 import type { Skill } from '../db'
-import type { AudioRef, Dialogue, Item, Line, Pack, Text, Unit } from '../pack'
+import type { AudioRef, Dialogue, DialogueNode, Item, Line, Pack, Text, Unit } from '../pack'
 import { compareWords, normalize } from '../speech/compare'
 import { type Rng, sample, shuffle } from './rng'
 
 export type ExerciseType =
+  | 'repeat'
+  | 'shadow'
+  | 'answer-aloud'
+  | 'minimal-pair-say'
+  | 'roleplay-turn'
   | 'listen-comprehension'
   | 'choose-response'
   | 'pick-words-heard'
@@ -35,6 +39,17 @@ export type Exercise =
   | (Base & { type: 'pick-words-heard'; audio: AudioRef; text: string; translation: string; words: string[]; bank: string[] })
   | (Base & { type: 'read-passage' | 'read-realworld'; text: Text })
   | (Base & { type: 'type-recall'; prompt: string; answers: string[]; audio?: AudioRef })
+  | SpeakingExercise
+
+/** Speaking tasks: the learner answers out loud and the speech grader scores it (speech/grade.ts). */
+export type SpeakingExercise =
+  // repeat: hear it (text hidden), say it · shadow: read along, speak right after the clip
+  | (Base & { type: 'repeat' | 'shadow'; text: string; translation: string; audio: AudioRef; accepted: string[] })
+  | (Base & { type: 'answer-aloud'; prompt: string; text: string; accepted: string[]; audio?: AudioRef })
+  | (Base & { type: 'minimal-pair-say'; target: string; other: string; gloss: string; audio?: AudioRef })
+  | (Base & { type: 'roleplay-turn'; title: string; npc: Line; responses: DialogueNode['responses'] })
+
+export const isSpeaking = (ex: Exercise): ex is SpeakingExercise => ex.skill === 'speaking'
 
 /** First usable English gloss (skips dictionary noise like "The name of the Latin script letter D"). */
 export function gloss(item: Item): string {
@@ -191,6 +206,35 @@ export function readText(text: Text): Exercise {
 export function typeRecall(_ctx: Context, item: Item): Exercise | null {
   if (wordCount(item.text) > 6) return null
   return { type: 'type-recall', key: key('tr', item.id), skill: 'vocab', itemId: item.id, prompt: gloss(item), answers: [item.text], audio: item.audio?.[0] }
+}
+
+// ---- speaking ----------------------------------------------------------------------------------------
+
+const nativeFirst = (item: Item) => item.audio?.find((a) => a.origin === 'native') ?? item.audio?.[0]
+
+export function repeatAloud(_ctx: Context, item: Item, type: 'repeat' | 'shadow'): Exercise | null {
+  const audio = nativeFirst(item)
+  if (!audio || wordCount(item.text) > (type === 'shadow' ? 12 : 14)) return null
+  return { type, key: key(type, item.id), skill: 'speaking', itemId: item.id, text: item.text, translation: gloss(item), audio, accepted: [item.text] }
+}
+
+/** See the English, say the phrase. */
+export function answerAloud(_ctx: Context, item: Item): Exercise | null {
+  if (wordCount(item.text) > 7) return null
+  return { type: 'answer-aloud', key: key('aa', item.id), skill: 'speaking', itemId: item.id, prompt: gloss(item), text: item.text, accepted: [item.text], audio: item.audio?.[0] }
+}
+
+export function minimalPairSay(ctx: Context, pair: [Item, Item]): Exercise | null {
+  const t = ctx.rng() < 0.5 ? 0 : 1
+  const [target, other] = [pair[t], pair[1 - t]]
+  return { type: 'minimal-pair-say', key: key('ms', target.id), skill: 'speaking', itemId: target.id, target: target.text, other: other.text, gloss: gloss(target), audio: target.audio?.[0] }
+}
+
+/** One turn of the unit's conversation: hear the other person, answer in your own words. */
+export function roleplayTurn(_ctx: Context, dialogue: Dialogue, nodeId: string): Exercise | null {
+  const node = dialogue.nodes[nodeId]
+  if (!node?.responses.length) return null
+  return { type: 'roleplay-turn', key: key('rp', `${dialogue.id}:${nodeId}`), skill: 'speaking', itemId: `${dialogue.id}:${nodeId}`, title: dialogue.title, npc: node.npc, responses: node.responses }
 }
 
 /** Distractor pool: the unit's own items first (related vocabulary), then the whole pack. */
