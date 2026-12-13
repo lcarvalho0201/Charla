@@ -20,6 +20,40 @@
   "normalization": {
     "stripAccentsForGrading": true
   },
+  "soundAlike": [
+    [
+      "v",
+      "b"
+    ],
+    [
+      "z",
+      "s"
+    ],
+    [
+      "ce",
+      "se"
+    ],
+    [
+      "ci",
+      "si"
+    ],
+    [
+      "ge",
+      "je"
+    ],
+    [
+      "gi",
+      "ji"
+    ],
+    [
+      "h",
+      ""
+    ],
+    [
+      "ll",
+      "y"
+    ]
+  ],
   "pronunciationFocus": [
     "r-tap-trill",
     "pure-vowels",

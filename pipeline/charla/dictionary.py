@@ -27,7 +27,7 @@ def _ipa(entry: dict) -> str | None:
     return best
 
 
-USELESS_GLOSS = re.compile(r'^(alternative (spelling|form) of|obsolete|archaic|misspelling of|abbreviation of|initialism of|plural of|used other than figuratively|see )', re.I)
+USELESS_GLOSS = re.compile(r'^(alternative (spelling|form) of|obsolete|archaic|misspelling of|abbreviation of|initialism of|plural of|used other than figuratively|see |the name of the .*letter)', re.I)
 
 
 def _clean_gloss(g: str) -> str | None:

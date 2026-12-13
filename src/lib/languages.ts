@@ -11,6 +11,8 @@ export interface LanguageConfig {
   knownLanguages: string[]
   recognizeVariants: string[]
   normalization: { stripAccentsForGrading: boolean }
+  /** spelling pairs that sound identical (e.g. b/v in Spanish); minimal-pair drills skip words that differ only by these */
+  soundAlike?: [string, string][]
   pronunciationFocus: string[]
   sampleSentence: string
   /** null until the content pipeline has built a pack for this language */

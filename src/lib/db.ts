@@ -21,6 +21,8 @@ export interface Profile {
   abilities: Record<Skill, Rating>
   placementDone: boolean
   unlockedUnits: string[]
+  /** completed sessions per unit id */
+  unitSessions?: Record<string, number>
   streak: Streak
   packVersion?: string
   prefs: { playbackRate: number; showTranslations: 'always' | 'tap' | 'never' }
