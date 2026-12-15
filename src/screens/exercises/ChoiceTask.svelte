@@ -13,6 +13,7 @@
     ex,
     dict,
     assist = 0,
+    peekable = true,
     play,
     onsupport,
     onanswer,
@@ -21,6 +22,7 @@
     ex: ChoiceExercise
     dict: Dict | null
     assist?: number
+    peekable?: boolean // false in the placement test: reading the text would inflate listening
     play: (a: AudioRef, slow?: boolean) => void
     onsupport: () => void
     onanswer: (outcome: number) => void
@@ -61,7 +63,7 @@
   <Clip audio={ex.audio} {play} autoplay />
   {#if showText}
     <p class="target"><TapText text={ex.text} {dict} {onsupport} /></p>
-  {:else}
+  {:else if peekable}
     <button class="link" onclick={peek}>Show text</button>
   {/if}
 {:else if ex.type === 'tap-meaning'}

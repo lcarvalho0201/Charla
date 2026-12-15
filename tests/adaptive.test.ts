@@ -4,13 +4,13 @@ import { Rating } from 'ts-fsrs'
 import { CharlaDB, SKILLS, type ItemState, type Rating as Elo, type Skill, switchLanguage } from '../src/lib/db'
 import { Placement } from '../src/lib/adaptive/placement'
 import { cefrOf, expected, kFactor, ladder, update } from '../src/lib/adaptive/rating'
-import { recordAttempt, recorded } from '../src/lib/adaptive/record'
+import { applyPlacement, recordAttempt, recorded } from '../src/lib/adaptive/record'
 import { gradeFor, isDue, review } from '../src/lib/adaptive/srs'
 import type { Exercise, Learner } from '../src/lib/lesson/exercises'
 import { seeded } from '../src/lib/lesson/rng'
 import { REVIEW_CAP, SessionQueue, exerciseFor, planReserve, planSession, skillMix } from '../src/lib/lesson/session'
 import type { Item } from '../src/lib/pack'
-import { ctx, item, outside, pack } from './fixture'
+import { ctx, item, outside, pack, unit } from './fixture'
 
 const NOW = new Date('2026-12-14T12:00:00Z')
 const abilities = (r: Partial<Record<Skill, number>> = {}): Record<Skill, Elo> =>
@@ -134,6 +134,24 @@ describe('recording an attempt', () => {
     expect(await db.attempts.count()).toBe(1)
     // other languages untouched
     expect((await db.profiles.get('it'))!.abilities.listening.r).toBe(1000)
+  })
+
+  it('placement seeds ratings and files lower units as known reviews, keeping studied items', async () => {
+    await recordAttempt(db, attempt(0), NOW) // studied before the test: must survive
+    const studied = (await db.itemStates.get(['es-419', 'chunk:para-llevar', 'listening']))!
+    const result = { abilities: { listening: { r: 1100, rd: 120 } }, levels: { listening: 'A2' as const }, level: 'A2' as const }
+    expect(await applyPlacement(db, 'es-419', result, pack, NOW)).toBe(1) // the A1 unit
+    const p = (await db.profiles.get('es-419'))!
+    expect(p.placementDone).toBe(true)
+    expect(p.placement?.level).toBe('A2')
+    expect(p.abilities.listening.r).toBe(1100)
+    const states = await db.itemStates.where('lang').equals('es-419').toArray()
+    expect(states.length).toBe(unit.itemIds.length * 2) // listening + speaking per item
+    expect(await db.itemStates.get(['es-419', 'chunk:para-llevar', 'listening'])).toEqual(studied)
+    const dues = states.filter((s) => !(s.itemId === studied.itemId && s.skill === studied.skill)).map((s) => Date.parse(s.due))
+    expect(Math.min(...dues)).toBeGreaterThan(NOW.getTime() + 86_400_000) // not due right away
+    expect(new Set(dues).size).toBeGreaterThan(10) // spread out
+    expect((await db.itemStates.where('lang').equals('it').count())).toBe(0)
   })
 
   it('counts lapses, climbs the support ladder, and keeps answers in order', async () => {

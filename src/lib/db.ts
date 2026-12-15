@@ -22,7 +22,7 @@ export interface Profile {
   abilities: Record<Skill, Rating>
   placementDone: boolean
   /** levels set by the placement test, per skill, and when */
-  placement?: { at: string; levels: Partial<Record<Skill, string>> }
+  placement?: { at: string; level: string; levels: Partial<Record<Skill, string>> }
   unlockedUnits: string[]
   /** completed sessions per unit id */
   unitSessions?: Record<string, number>

@@ -1,7 +1,10 @@
 // What happens after every answer (SPEC §5.3): log the attempt, move the skill and item ratings, step the
 // support ladder, and schedule the next FSRS review. All rows are keyed by language.
+import { Rating as Grade } from 'ts-fsrs'
 import type { Attempt, CharlaDB, ItemState } from '../db'
-import { type SupportLevel, ladder, update } from './rating'
+import type { Pack } from '../pack'
+import type { PlacementResult } from './placement'
+import { CEFR, type SupportLevel, ladder, update } from './rating'
 import { PASS, gradeFor, review } from './srs'
 
 export interface AttemptInput extends Omit<Attempt, 'id' | 'ts'> {
@@ -58,4 +61,40 @@ async function record(db: CharlaDB, input: AttemptInput, now: Date): Promise<Ite
     if (p) await db.profiles.put({ ...p, abilities: { ...p.abilities, [skill]: moved.skill } })
   })
   return state
+}
+
+/**
+ * Save a placement result: seed the skill ratings, and mark units below the placed level as skippable.
+ * Their items join the review pool as known (first review in a couple of weeks), unless already studied.
+ */
+export async function applyPlacement(db: CharlaDB, lang: string, result: PlacementResult, pack: Pack, now = new Date()): Promise<number> {
+  const below = pack.units.filter((u) => CEFR.indexOf(u.cefr as never) < CEFR.indexOf(result.level))
+  const known = await review(null, Grade.Easy, now)
+  const states: ItemState[] = []
+  // Spread the first reviews over three weeks so they don't all fall due on one day.
+  const day = 86_400_000
+  let n = 0
+  for (const id of new Set(below.flatMap((u) => u.itemIds))) {
+    const item = pack.items.get(id)
+    if (!item?.audio?.length) continue
+    for (const skill of ['listening', 'speaking'] as const) {
+      const dueAt = new Date(Date.parse(known.dueAt) + (n++ % 21) * day).toISOString()
+      const fsrs = { ...known, dueAt }
+      states.push({ lang, itemId: id, skill, rating: { r: item.difficulty, rd: 200 }, fsrs, due: dueAt, supportLevel: 0, run: 0, lapses: 0, lastSeen: now.toISOString() })
+    }
+  }
+  await db.transaction('rw', db.profiles, db.itemStates, async () => {
+    const p = await db.profiles.get(lang)
+    if (p) {
+      await db.profiles.put({
+        ...p,
+        abilities: { ...p.abilities, ...result.abilities },
+        placementDone: true,
+        placement: { at: now.toISOString(), level: result.level, levels: result.levels },
+      })
+    }
+    const existing = new Set((await db.itemStates.where('lang').equals(lang).toArray()).map((s) => `${s.itemId}|${s.skill}`))
+    await db.itemStates.bulkPut(states.filter((s) => !existing.has(`${s.itemId}|${s.skill}`)))
+  })
+  return below.length
 }

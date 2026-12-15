@@ -1,10 +1,14 @@
 <script lang="ts">
-  import { activeProfile, app, selectLanguage } from '../lib/app-state.svelte'
+  import { activeProfile, app, refresh, selectLanguage } from '../lib/app-state.svelte'
+  import { CEFR } from '../lib/adaptive/rating'
+  import { saveBackupFile } from '../lib/backup'
+  import { db } from '../lib/db'
   import { formatBytes } from '../lib/device'
   import { LANGUAGES, getLanguage } from '../lib/languages'
   import { fetchManifest, installPack, installedVersions, isInstalled, loadPack, removePack, type Manifest, type Unit } from '../lib/pack'
   import { downloadEngine, engineOffline } from '../lib/speech/engine.svelte'
   import Library from './Library.svelte'
+  import Placement from './Placement.svelte'
   import RolePlay from './RolePlay.svelte'
   import Session from './Session.svelte'
 
@@ -20,6 +24,41 @@
   let units = $state<Unit[]>([])
   let sessionUnit = $state<string | null>(null)
   let rolePlayUnit = $state<string | null>(null)
+  let placing = $state(false)
+  let due = $state(0)
+
+  // Reviews due now for the active language (refreshed whenever progress changes).
+  $effect(() => {
+    const lang = profile?.lang
+    void profile?.lastStudiedAt
+    void profile?.placement
+    if (!lang) return
+    db.itemStates
+      .where('[lang+due]')
+      .between([lang, ''], [lang, new Date().toISOString()], true, true)
+      .count()
+      .then((n) => (due = n))
+  })
+
+  // Units below the placement level can be skipped: their phrases are in the review pool.
+  const placed = $derived(CEFR.indexOf((profile?.placement?.level ?? 'A1') as never))
+  const skippable = (u: Unit) => CEFR.indexOf(u.cefr as never) < placed
+
+  // Backup reminder: after studying, if there's no backup or the last one is over a week old.
+  const backupDays = $derived(
+    app.settings?.lastExportAt ? Math.floor((Date.now() - Date.parse(app.settings.lastExportAt)) / 86_400_000) : null,
+  )
+  const remindBackup = $derived(!!profile?.lastStudiedAt && (backupDays === null || backupDays >= 7))
+  let backupMsg = $state('')
+  async function backupNow() {
+    try {
+      const r = await saveBackupFile(db)
+      await refresh()
+      backupMsg = r === 'cancelled' ? '' : 'Backup saved.'
+    } catch (e) {
+      backupMsg = `Backup failed: ${(e as Error).message}`
+    }
+  }
 
   // Lesson list, once the pack is on the phone.
   $effect(() => {
@@ -30,8 +69,11 @@
   })
 
   const sessionsDone = (id: string) => profile?.unitSessions?.[id] ?? 0
-  // Next up: the first unit with the fewest completed sessions.
-  const nextUnit = $derived(units.reduce<Unit | null>((best, u) => (!best || sessionsDone(u.id) < sessionsDone(best.id) ? u : best), null))
+  // Next up: the first unit with the fewest completed sessions, skipping units below the placed level.
+  const nextUnit = $derived.by(() => {
+    const open = units.filter((u) => !skippable(u))
+    return (open.length ? open : units).reduce<Unit | null>((best, u) => (!best || sessionsDone(u.id) < sessionsDone(best.id) ? u : best), null)
+  })
   // Speech engine (shared by all languages): stored for offline use alongside a pack.
   let engineReady = $state(false)
   let engineBusy = $state(false)
@@ -61,6 +103,7 @@
     browsing = false
     sessionUnit = null
     rolePlayUnit = null
+    placing = false
     if (!lang?.packVersion) return
     const version = lang.packVersion
     olderVersion = null
@@ -104,7 +147,9 @@
   }
 </script>
 
-{#if sessionUnit && active?.packVersion}
+{#if placing && active?.packVersion}
+  <Placement lang={active.code} version={active.packVersion} onExit={() => (placing = false)} />
+{:else if sessionUnit && active?.packVersion}
   <Session lang={active.code} version={active.packVersion} unitId={sessionUnit} onExit={() => (sessionUnit = null)} />
 {:else if rolePlayUnit && active?.packVersion}
   <RolePlay lang={active.code} version={active.packVersion} unitId={rolePlayUnit} onExit={() => (rolePlayUnit = null)} />
@@ -162,10 +207,30 @@
       {/if}
       {#if engineError}<p class="small bad">{engineError}</p>{/if}
     </section>
+    {#if remindBackup}
+      <section class="card backup">
+        <p class="small">
+          💾 {backupDays === null ? 'No backup yet.' : `Last backup ${backupDays} days ago.`} iOS can clear app data; save a copy to Files or iCloud Drive.
+        </p>
+        <button onclick={backupNow}>Back up now</button>
+      </section>
+    {/if}
+    {#if backupMsg}<p class="small ok">{backupMsg}</p>{/if}
+    {#if installed && !profile.placementDone}
+      <section class="card">
+        <p><strong>Find your level</strong> · about 5 minutes</p>
+        <p class="small muted">12 short clips to understand and 4 sentences to say. Lessons below your level become skippable.</p>
+        <button class="primary block" onclick={() => (placing = true)}>Take the placement test</button>
+      </section>
+    {/if}
     {#if installed && nextUnit}
       <button class="primary block start" onclick={() => (sessionUnit = nextUnit!.id)}>
         Start session · {nextUnit.title}
       </button>
+      <p class="small muted due">
+        {due ? `${due} review${due === 1 ? '' : 's'} due: they come first in a session.` : 'No reviews due.'}
+        {#if profile.placement}Level {profile.placement.level}.{/if}
+      </p>
       <h2>Lessons</h2>
       <ul class="units">
         {#each units as u (u.id)}
@@ -173,7 +238,9 @@
             <button class="unit" onclick={() => (sessionUnit = u.id)}>
               <span class="cefr">{u.cefr}</span>
               <span class="text"><span>{u.title}</span><span class="muted small">{u.situation}</span></span>
-              <span class="small {sessionsDone(u.id) ? 'ok' : 'muted'}">{sessionsDone(u.id) ? `✓ ${sessionsDone(u.id)}` : ''}</span>
+              <span class="small {sessionsDone(u.id) ? 'ok' : 'muted'}">
+                {sessionsDone(u.id) ? `✓ ${sessionsDone(u.id)}` : skippable(u) ? 'Skippable' : ''}
+              </span>
             </button>
             <button class="rp" onclick={() => (rolePlayUnit = u.id)} aria-label={`Role-play: ${u.title}`}>🎭</button>
           </li>
@@ -212,6 +279,18 @@
 <style>
   .start {
     margin-bottom: 4px;
+  }
+  .due {
+    margin: 0 0 8px;
+  }
+  .backup {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .backup p {
+    margin: 0;
+    flex: 1;
   }
   .units {
     list-style: none;
