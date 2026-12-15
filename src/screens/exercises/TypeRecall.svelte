@@ -2,12 +2,13 @@
   // See the English, type the phrase. Lenient about case, punctuation and (with a note) accents.
   import Clip from '../../components/Clip.svelte'
   import Next from '../../components/Next.svelte'
-  import { type Exercise, type Graded, gradeTyped } from '../../lib/lesson/exercises'
+  import { type Exercise, type Graded, firstLetters, gradeTyped } from '../../lib/lesson/exercises'
   import type { AudioRef } from '../../lib/pack'
 
   let {
     ex,
     lang,
+    assist = 0,
     play,
     onsupport,
     onanswer,
@@ -15,6 +16,7 @@
   }: {
     ex: Extract<Exercise, { type: 'type-recall' }>
     lang: string
+    assist?: number
     play: (a: AudioRef, slow?: boolean) => void
     onsupport: () => void
     onanswer: (outcome: number) => void
@@ -22,12 +24,13 @@
   } = $props()
 
   let input = $state('')
-  let hint = $state('')
+  let asked = $state(false)
   let result = $state<Graded | null>(null)
+  // support level 2+ shows the first letters up front
+  const hint = $derived(asked || assist >= 2 ? firstLetters(ex.answers[0]) : '')
 
-  // "para llevar" → "p___ l_____"
   function showHint() {
-    hint = ex.answers[0].replace(/(\p{L})(\p{L}*)/gu, (_, first: string, rest: string) => first + '_'.repeat(rest.length))
+    asked = true
     onsupport()
   }
 

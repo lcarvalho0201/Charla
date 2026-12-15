@@ -8,7 +8,7 @@
   import TapText from '../../components/TapText.svelte'
   import WordDiff from '../../components/WordDiff.svelte'
   import type { Dict } from '../../lib/dict'
-  import type { SpeakingExercise } from '../../lib/lesson/exercises'
+  import { type SpeakingExercise, firstLetters } from '../../lib/lesson/exercises'
   import type { SpeechConfig } from '../../lib/languages'
   import type { AudioRef } from '../../lib/pack'
   import { type SpeechGrade, gradeMinimalPair, gradeSpeech } from '../../lib/speech/grade'
@@ -23,6 +23,7 @@
   let {
     ex,
     langName,
+    assist = 0,
     dict,
     cfg,
     stripAccents,
@@ -37,6 +38,7 @@
   }: {
     ex: SpeakingExercise
     langName: string
+    assist?: number
     dict: Dict | null
     cfg: SpeechConfig
     stripAccents: boolean
@@ -58,7 +60,7 @@
   let tries = 0
   let recUrl = $state<string | null>(null)
   let peek = $state(false)
-  let hint = $state('')
+  let asked = $state(false)
   let micError = $state('')
   let active: Listening | null = null
 
@@ -67,6 +69,11 @@
     ex.type === 'minimal-pair-say' ? ex.target : ex.type === 'roleplay-turn' ? (grade?.best ?? ex.responses[0].accepted[0]) : ex.text,
   )
   const done = $derived(phase === 'result' || phase === 'nohear' || phase === 'selfgrade')
+  // Support ladder: 2 = first-letter hint up front, 3 = text and translation shown.
+  const shown = $derived(peek || done || assist >= 3)
+  const hint = $derived(
+    (asked || assist >= 2) && (ex.type === 'answer-aloud' || ex.type === 'repeat') ? firstLetters(ex.text) : '',
+  )
 
   $effect(() => () => {
     active?.stop()
@@ -138,7 +145,7 @@
   }
 
   function showHint() {
-    hint = (ex.type === 'answer-aloud' ? ex.text : '').replace(/(\p{L})(\p{L}*)/gu, (_, f: string, r: string) => f + '_'.repeat(r.length))
+    asked = true
     onsupport()
   }
 
@@ -162,10 +169,11 @@
 
 {#if ex.type === 'repeat'}
   <Clip audio={ex.audio} {play} autoplay />
-  {#if peek || done}
+  {#if shown}
     <p class="target"><TapText text={ex.text} {dict} {onsupport} /></p>
     <p class="muted small">{ex.translation}</p>
   {:else}
+    {#if hint}<p class="hint">{hint}</p>{/if}
     <button class="link" onclick={reveal}>Show text</button>
   {/if}
 {:else if ex.type === 'shadow'}
@@ -189,7 +197,7 @@
   {#if ex.audio}<button class="link" onclick={() => { onsupport(); play(ex.audio!) }}>▶ Hear it</button>{/if}
 {:else if ex.type === 'roleplay-turn'}
   {#if ex.npc.audio}<Clip audio={ex.npc.audio} {play} autoplay />{/if}
-  {#if peek || done}
+  {#if shown}
     <p class="target"><TapText text={ex.npc.text} {dict} {onsupport} /></p>
     <p class="muted small">{ex.npc.translation}</p>
   {:else}

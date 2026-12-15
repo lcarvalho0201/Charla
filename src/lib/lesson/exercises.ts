@@ -1,6 +1,7 @@
 // Exercise generation (SPEC §4.3): exercises are built at runtime from pack items, dialogues and texts.
 // Everything here is pure (no DOM, no storage) so it can be tested with a seeded Rng.
-import type { Skill } from '../db'
+import type { ItemState, Rating, Skill } from '../db'
+import type { SupportLevel } from '../adaptive/rating'
 import type { AudioRef, Dialogue, DialogueNode, Item, Line, Pack, Text, Unit } from '../pack'
 import { compareWords, normalize } from '../speech/compare'
 import { type Rng, sample, shuffle } from './rng'
@@ -24,6 +25,12 @@ interface Base {
   key: string // unique within a session
   skill: Skill
   itemId: string // what the attempt is logged against (item id, text id or dialogue:node)
+  /** support level it's shown with (support ladder): 1 slower audio, 2 hints, 3 text + translation */
+  assist?: SupportLevel
+  /** predicted chance of success (planner) */
+  p?: number
+  /** a due FSRS review rather than new practice */
+  review?: boolean
 }
 
 interface Choice {
@@ -106,6 +113,15 @@ export interface Context {
   rng: Rng
   /** pairs of [a, b] word items that differ by one sound (see pairs.ts) */
   minimalPairs: [Item, Item][]
+  /** the learner's ratings and item states for this language (absent = a fresh learner) */
+  learner?: Learner
+}
+
+export interface Learner {
+  abilities: Record<Skill, Rating>
+  /** keyed `${itemId}|${skill}` */
+  states: Map<string, ItemState>
+  now: Date
 }
 
 let seq = 0
@@ -139,6 +155,9 @@ export function chooseResponse(ctx: Context, dialogue: Dialogue, nodeId: string)
   if (!c) return null
   return { type: 'choose-response', key: key('cr', `${dialogue.id}:${nodeId}`), skill: 'listening', itemId: `${dialogue.id}:${nodeId}`, npc: node.npc, ...c }
 }
+
+/** First-letter hint: "para llevar" → "p___ l_____". */
+export const firstLetters = (text: string) => text.replace(/(\p{L})(\p{L}*)/gu, (_, f: string, r: string) => f + '_'.repeat(r.length))
 
 /** Display tokens of a sentence: words with surrounding punctuation removed, case and accents kept. */
 export function tokens(text: string): string[] {

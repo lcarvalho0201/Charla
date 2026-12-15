@@ -20,8 +20,10 @@ function item(lang: string, itemId: string, r = 1000): ItemState {
     itemId,
     skill: 'speaking',
     rating: { r, rd: 200 },
-    fsrs: {},
+    fsrs: {} as ItemState['fsrs'],
+    due: '2026-11-02T00:00:00.000Z',
     supportLevel: 0,
+    run: 0,
     lapses: 0,
     lastSeen: '2026-11-01T00:00:00.000Z',
   }

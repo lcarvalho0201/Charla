@@ -12,7 +12,9 @@
   import { db } from '../lib/db'
   import { type Dict, addPackWords, loadDict, releaseDict } from '../lib/dict'
   import { getLanguage } from '../lib/languages'
-  import { finishSession, logAttempt } from '../lib/lesson/progress'
+  import { CEFR_DIFFICULTY } from '../lib/adaptive/rating'
+  import { recordAttempt, recorded } from '../lib/adaptive/record'
+  import { finishSession } from '../lib/lesson/progress'
   import { type Dialogue, type DialogueNode, type Line, loadPack, playAudio, playUrl, stopAudio } from '../lib/pack'
   import { release, warmUp } from '../lib/speech/engine.svelte'
   import { type SpeechGrade, gradeSpeech } from '../lib/speech/grade'
@@ -47,6 +49,7 @@
   let dict = $state.raw<Dict | null>(null)
   let error = $state('')
   let answered = 0
+  let difficulty = 1000 // the unit's level: starting rating for each turn
   let active: Listening | null = null
   let shownAt = performance.now()
 
@@ -61,6 +64,7 @@
       const pack = await loadPack(lang, version)
       const unit = pack.units.find((u) => u.id === unitId)
       dialogue = (unit && pack.dialogues.get(unit.dialogueId)) ?? null
+      difficulty = CEFR_DIFFICULTY[unit?.cefr ?? ''] ?? 1000
       if (!dialogue) throw new Error('This unit has no role-play.')
       enter(dialogue.start)
       loadDict(lang, version).then((d) => {
@@ -103,8 +107,10 @@
 
   function log(outcome: number, selfGraded: boolean) {
     answered++
-    logAttempt(db, {
+    recordAttempt(db, {
       lang,
+      difficulty,
+      assist: 0,
       itemId: `${dialogue!.id}:${nodeId}`,
       exercise: 'roleplay-turn',
       skill: 'speaking',
@@ -122,6 +128,7 @@
     if (r.next) return enter(r.next)
     phase = 'end'
     if (answered) {
+      await recorded()
       await finishSession(db, lang)
       await refresh()
     }

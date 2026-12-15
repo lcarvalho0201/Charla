@@ -1,6 +1,7 @@
 // IndexedDB schema (SPEC §4.4). Every progress table is keyed by `lang` first,
 // so each language's progress is fully independent (SPEC §1.1).
 import Dexie, { type EntityTable } from 'dexie'
+import type { StoredCard } from './adaptive/srs'
 
 export type Skill = 'speaking' | 'listening' | 'reading' | 'vocab' | 'grammar'
 export const SKILLS: Skill[] = ['speaking', 'listening', 'reading', 'vocab', 'grammar']
@@ -20,6 +21,8 @@ export interface Profile {
   lang: string
   abilities: Record<Skill, Rating>
   placementDone: boolean
+  /** levels set by the placement test, per skill, and when */
+  placement?: { at: string; levels: Partial<Record<Skill, string>> }
   unlockedUnits: string[]
   /** completed sessions per unit id */
   unitSessions?: Record<string, number>
@@ -34,9 +37,14 @@ export interface ItemState {
   lang: string
   itemId: string
   skill: Skill
+  /** how hard this item is for this learner in this skill (starts at the pack's difficulty) */
   rating: Rating
-  fsrs: Record<string, unknown> // ts-fsrs Card, added in Phase 5
+  fsrs: StoredCard
+  /** next review (= fsrs.dueAt), indexed for "due" counts */
+  due: string
   supportLevel: 0 | 1 | 2 | 3
+  /** consecutive passes (> 0) or fails (< 0), for the support ladder */
+  run: number
   lapses: number
   lastSeen: string
 }
@@ -82,6 +90,8 @@ export class CharlaDB extends Dexie {
       itemStates: '&[lang+itemId+skill], lang, [lang+skill]',
       attempts: '++id, lang, ts, [lang+ts]',
     })
+    // Phase 5: FSRS due dates (no item states were written before this version)
+    this.version(2).stores({ itemStates: '&[lang+itemId+skill], lang, [lang+skill], [lang+due]' })
   }
 }
 

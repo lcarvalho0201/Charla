@@ -12,6 +12,7 @@
   let {
     ex,
     dict,
+    assist = 0,
     play,
     onsupport,
     onanswer,
@@ -19,6 +20,7 @@
   }: {
     ex: ChoiceExercise
     dict: Dict | null
+    assist?: number
     play: (a: AudioRef, slow?: boolean) => void
     onsupport: () => void
     onanswer: (outcome: number) => void
@@ -28,6 +30,8 @@
   let picked = $state<number | null>(null)
   let peeked = $state(false)
   const answered = $derived(picked !== null)
+  // support level 3 shows the Spanish text from the start (never the meaning: that's the question)
+  const showText = $derived(answered || peeked || assist >= 3)
 
   const heading = $derived(
     {
@@ -55,7 +59,7 @@
 {#if ex.type === 'listen-comprehension'}
   {#if ex.challenge}<p class="badge">Real-speed challenge</p>{/if}
   <Clip audio={ex.audio} {play} autoplay />
-  {#if answered || peeked}
+  {#if showText}
     <p class="target"><TapText text={ex.text} {dict} {onsupport} /></p>
   {:else}
     <button class="link" onclick={peek}>Show text</button>
@@ -65,7 +69,7 @@
   {#if answered && ex.audio}<Clip audio={ex.audio} {play} autoplay />{/if}
 {:else if ex.type === 'choose-response'}
   {#if ex.npc.audio}<Clip audio={ex.npc.audio} {play} autoplay />{/if}
-  {#if answered || peeked}
+  {#if showText}
     <p class="target"><TapText text={ex.npc.text} {dict} {onsupport} /></p>
     <p class="muted small">{ex.npc.translation}</p>
   {:else}

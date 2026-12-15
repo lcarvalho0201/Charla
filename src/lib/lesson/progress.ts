@@ -1,5 +1,5 @@
 // Saving what happens in a session. Everything is keyed by language (SPEC §1.1).
-import type { Attempt, CharlaDB, Streak } from '../db'
+import type { CharlaDB, Streak } from '../db'
 import { getSettings } from '../db'
 
 /** Local calendar day, YYYY-MM-DD. */
@@ -12,10 +12,6 @@ export function bumpStreak(s: Streak, today: string): Streak {
   y.setDate(y.getDate() - 1)
   const current = s.lastDay === dayOf(y) ? s.current + 1 : 1
   return { current, best: Math.max(s.best, current), lastDay: today }
-}
-
-export async function logAttempt(db: CharlaDB, a: Omit<Attempt, 'id' | 'ts'>): Promise<void> {
-  await db.attempts.add({ ...a, ts: new Date().toISOString() })
 }
 
 /** Called when a session ends with at least one answer: streaks, last studied, and (for lesson sessions) sessions per unit. */
