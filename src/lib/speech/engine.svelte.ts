@@ -103,7 +103,8 @@ export function warmUp(): Promise<void> {
     })
     .catch((e: Error) => {
       trace(null)
-      release()
+      console.warn('Speech engine failed to start:', e.message)
+      release() // the next transcribe tries a fresh build
       engine.status = 'failed'
       engine.error = e.message
     })
@@ -117,16 +118,27 @@ export function warmUp(): Promise<void> {
 export async function transcribe(audio: Float32Array, lang: string): Promise<{ text: string; ms: number } | null> {
   await warmUp()
   if (engine.status !== 'ready' || !worker) return null
+  let timer: ReturnType<typeof setTimeout> | undefined
   try {
-    const r = await send({ type: 'transcribe', audio, lang }, [audio.buffer])
+    // A worker the OS killed never answers: give up rather than wait forever.
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('Speech engine stopped responding')), TRANSCRIBE_TIMEOUT_MS)
+    })
+    const r = await Promise.race([send({ type: 'transcribe', audio, lang }, [audio.buffer]), timeout])
     trace(null)
     return r.type === 'result' ? { text: r.text, ms: r.ms } : null
   } catch (e) {
     trace(null)
+    console.warn('Speech engine failed:', (e as Error).message)
+    release() // drop the broken worker and its memory; the next attempt builds a fresh one
     engine.error = (e as Error).message
     return null
+  } finally {
+    clearTimeout(timer)
   }
 }
+
+const TRANSCRIBE_TIMEOUT_MS = 30_000 // a sentence takes about 1 s on the iPhone 15
 
 /** Free all GPU and WASM memory (end of a speaking session). */
 export function release(): void {

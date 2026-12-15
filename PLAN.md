@@ -24,11 +24,11 @@ Each phase ends with a git commit (or several), green tests, and an **iPhone tes
 - Session runner, exercise renderers (listen-comprehension, choose-response, pick-words-heard, minimal-pair-hear, read-passage with tap-to-translate, read-realworld, type-recall), audio speed control, attempt logging.
 - **iPhone test:** run a 10-minute session in airplane mode. Tap words in a passage. Use the speed slider.
 
-## Phase 4 — Speaking and role-play ✅ built 2026-12-13
+## Phase 4 — Speaking and role-play ✅ verified on the iPhone 2026-12-14
 - Recorder, speech service (engine chain from Phase 1), grader with word-level feedback, self-grade/skip, shadowing, repeat, answer-aloud, minimal-pair-say, branching role-play player.
 - **iPhone test:** a full café role-play spoken end to end, with varied phrasings. Force a recognition failure (whisper while covering the mic) and confirm you can self-grade.
 
-## Phase 5 — Adaptive engine, FSRS, progress
+## Phase 5 — Adaptive engine, FSRS, progress (built 2026-12-14, awaiting the iPhone test)
 - Elo/Glicko-lite ratings, support ladder, FSRS scheduling, session planner (80–85% target), placement test, progress dashboard, backup reminder.
 - Vitest suite for all of it.
 - **iPhone test:** take the placement test, run three sessions, and check that ratings and due counts change. Export, delete the app, reinstall, import, and confirm progress returns.

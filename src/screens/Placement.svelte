@@ -118,10 +118,15 @@
     mic.close()
     release()
     if (!test || !pack) return
-    result = test.result()
-    skippable = await applyPlacement(db, lang, result, pack)
-    await refresh()
-    phase = 'done'
+    const r = test.result() // plain object: a $state proxy can't be stored in IndexedDB
+    try {
+      skippable = await applyPlacement(db, lang, r, pack)
+      await refresh()
+      result = r
+      phase = 'done'
+    } catch (e) {
+      error = `Couldn't save the result: ${(e as Error).message}`
+    }
   }
 
   async function skipTest() {

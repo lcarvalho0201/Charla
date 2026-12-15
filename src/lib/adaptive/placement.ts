@@ -9,6 +9,9 @@ import { type Cefr, CEFR, cefrOf, expected } from './rating'
 export const LISTEN_STEPS = 12
 export const SPEAK_STEPS = 4
 const GUESS = 0.25 // 4 options
+// Estimates stay on the pack's scale: below A1 or above C1 there are no items to tell levels apart.
+const FLOOR = 600
+const CEILING = 2000
 
 export interface PlacementResult {
   abilities: Partial<Record<Skill, Rating>>
@@ -41,7 +44,7 @@ export class Placement {
     const skill = this.n.listening < LISTEN_STEPS ? 'listening' : this.n.speaking < SPEAK_STEPS ? 'speaking' : null
     if (!skill) return (this.current = null)
     // Speaking starts from the listening result: production usually trails comprehension.
-    if (skill === 'speaking' && this.n.speaking === 0) this.theta.speaking = this.theta.listening - 100
+    if (skill === 'speaking' && this.n.speaking === 0) this.theta.speaking = Math.max(FLOOR, this.theta.listening - 100)
     const target = this.theta[skill]
     const fits = (i: Item) => !this.used.has(i.id) && (skill === 'listening' || i.text.split(/\s+/).length <= 10)
     const near = this.pool
@@ -61,7 +64,7 @@ export class Placement {
     const k = Math.max(60, 260 / (1 + 0.3 * this.n[skill])) // big steps first, then settle
     const p = expected(this.theta[skill], item.difficulty)
     const predicted = skill === 'listening' ? GUESS + (1 - GUESS) * p : p
-    this.theta[skill] += k * (outcome - predicted)
+    this.theta[skill] = Math.min(CEILING, Math.max(FLOOR, this.theta[skill] + k * (outcome - predicted)))
     this.n[skill]++
     this.current = null
   }

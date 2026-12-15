@@ -50,7 +50,7 @@ async function record(db: CharlaDB, input: AttemptInput, now: Date): Promise<Ite
     due: card.dueAt,
     supportLevel: step.level,
     run: step.run,
-    lapses: (prev?.lapses ?? 0) + (!passed && (prev?.fsrs.reps ?? 0) > 0 ? 1 : 0),
+    lapses: card.lapses, // FSRS counts forgetting a learned item, not misses while still learning it
     lastSeen: now.toISOString(),
   }
 

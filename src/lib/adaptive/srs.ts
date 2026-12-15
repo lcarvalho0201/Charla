@@ -47,13 +47,3 @@ export async function review(card: StoredCard | null, grade: Grade, now = new Da
     : s.newCard({ now })
   return store(s.review({ card: current as never, grade, now }).card as never)
 }
-
-/** Chance of remembering it now (0–1). New cards count as 0. */
-export async function retrievability(card: StoredCard, now = new Date()): Promise<number> {
-  if (!card.lastReviewAt) return 0
-  const s = await get()
-  const days = Math.max(0, (now.getTime() - Date.parse(card.lastReviewAt)) / 86_400_000)
-  return s.model.forgettingCurve(card as never, days)
-}
-
-export const isDue = (card: StoredCard, now = new Date()) => Date.parse(card.dueAt) <= now.getTime()

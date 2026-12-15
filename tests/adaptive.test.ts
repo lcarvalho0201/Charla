@@ -5,7 +5,7 @@ import { CharlaDB, SKILLS, type ItemState, type Rating as Elo, type Skill, switc
 import { Placement } from '../src/lib/adaptive/placement'
 import { cefrOf, expected, kFactor, ladder, update } from '../src/lib/adaptive/rating'
 import { applyPlacement, recordAttempt, recorded } from '../src/lib/adaptive/record'
-import { gradeFor, isDue, review } from '../src/lib/adaptive/srs'
+import { gradeFor, review } from '../src/lib/adaptive/srs'
 import type { Exercise, Learner } from '../src/lib/lesson/exercises'
 import { seeded } from '../src/lib/lesson/rng'
 import { REVIEW_CAP, SessionQueue, exerciseFor, planReserve, planSession, skillMix } from '../src/lib/lesson/session'
@@ -94,8 +94,6 @@ describe('FSRS', () => {
     const again = await review(good, Rating.Again, new Date(good.dueAt))
     expect(again.lapses).toBe(1)
     expect(Date.parse(again.dueAt) - Date.parse(good.dueAt)).toBeLessThan(86_400_000)
-    expect(isDue(good, NOW)).toBe(false)
-    expect(isDue(good, new Date(good.dueAt))).toBe(true)
   })
 })
 
@@ -154,13 +152,29 @@ describe('recording an attempt', () => {
     expect((await db.itemStates.where('lang').equals('it').count())).toBe(0)
   })
 
+  it('survives a JSON backup round trip: ratings, FSRS cards and due index intact, reviews continue', async () => {
+    const { exportBackup, importBackup } = await import('../src/lib/backup')
+    await recordAttempt(db, attempt(1), NOW)
+    const json = JSON.parse(JSON.stringify(await exportBackup(db)))
+    const fresh = new CharlaDB(`adaptive-restore-${n++}`)
+    await importBackup(fresh, json, 'replace')
+    const restored = (await fresh.itemStates.get(['es-419', 'chunk:para-llevar', 'listening']))!
+    expect(restored).toEqual(await db.itemStates.get(['es-419', 'chunk:para-llevar', 'listening']))
+    expect((await fresh.profiles.get('es-419'))!.abilities.listening.r).toBeGreaterThan(1000)
+    const later = new Date(restored.due)
+    expect(await fresh.itemStates.where('[lang+due]').between(['es-419', ''], ['es-419', later.toISOString()], true, true).count()).toBe(1)
+    const next = await recordAttempt(fresh, attempt(1), later)
+    expect(next.fsrs.reps).toBe(2)
+    await fresh.delete()
+  })
+
   it('counts lapses, climbs the support ladder, and keeps answers in order', async () => {
     recordAttempt(db, attempt(1), NOW)
     recordAttempt(db, attempt(0), new Date(NOW.getTime() + 1000))
     recordAttempt(db, attempt(0), new Date(NOW.getTime() + 2000))
     await recorded()
     const s = (await db.itemStates.get(['es-419', 'chunk:para-llevar', 'listening']))!
-    expect(s.lapses).toBe(2)
+    expect(s.lapses).toBe(1) // the first miss forgets a learned item; the second is still relearning
     expect(s.supportLevel).toBe(1)
     expect(await db.attempts.count()).toBe(3)
     expect(await db.itemStates.where('[lang+due]').between(['es-419', ''], ['es-419', '￿']).count()).toBe(1)
@@ -216,7 +230,7 @@ describe('placement', () => {
     while (climb.next()) climb.answer(1)
     while (fall.next()) fall.answer(0)
     expect(climb.result().abilities.listening!.r).toBeGreaterThan(1500)
-    expect(fall.result().abilities.listening!.r).toBeLessThan(800)
+    expect(fall.result().abilities.listening!.r).toBe(600) // floor: below A1 there's nothing to measure
     expect(fall.result().level).toBe('A1')
   })
 })
@@ -342,3 +356,32 @@ describe('target-rate controller', () => {
   })
 })
 
+
+describe('progress dashboard', () => {
+  const st = (itemId: string, due: string, lapses = 0): ItemState => ({
+    lang: 'es-419', itemId, skill: 'listening', rating: { r: 900, rd: 200 }, fsrs: {} as ItemState['fsrs'], due, supportLevel: 0, run: 0, lapses, lastSeen: '2026-12-01T00:00:00Z',
+  })
+  const at = (itemId: string, ts: string, outcome: number, skill: Skill = 'listening') => ({
+    lang: 'es-419', itemId, exercise: 'x', skill, outcome, selfGraded: false, latencyMs: 30_000, supportUsed: 0, ts,
+  })
+
+  it('counts due today, this week by skill, minutes, weakest units and lapses', async () => {
+    const { dashboard, overallLevel } = await import('../src/lib/adaptive/stats')
+    const states = [st('a', '2026-12-14T08:00:00Z', 3), st('b', '2026-12-14T20:00:00Z', 1), st('c', '2027-01-20T00:00:00Z')]
+    const attempts = [
+      ...Array.from({ length: 6 }, (_, i) => at('a', '2026-12-13T10:00:00Z', i < 2 ? 1 : 0)), // unit u1: 33%
+      ...Array.from({ length: 5 }, () => at('d1:n1', '2026-12-12T10:00:00Z', 1, 'speaking')), // unit u2 via dialogue: 100%
+      at('c', '2026-10-01T10:00:00Z', 0), // too old for both
+    ]
+    const unitOf = (id: string) => ({ a: 'u1', c: 'u1', d1: 'u2' })[id.split(':')[0]]
+    const d = dashboard(states, attempts, unitOf, new Date('2026-12-14T12:00:00'))
+    expect(d.dueToday).toBe(2)
+    expect(d.tracked).toBe(3)
+    expect(d.week.listening).toEqual({ n: 6, correct: 2 })
+    expect(d.week.speaking).toEqual({ n: 5, correct: 5 })
+    expect(d.minutesWeek).toBe(Math.round(11 * 0.5))
+    expect(d.weakUnits.map((u) => u.unitId)).toEqual(['u1', 'u2'])
+    expect(d.lapses.map((s) => s.itemId)).toEqual(['a', 'b'])
+    expect(overallLevel(abilities({ listening: 1300, speaking: 1100 }))).toBe('B1')
+  })
+})
